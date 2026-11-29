@@ -7,6 +7,17 @@ browse synthetic restaurants and menus by campus and manage a persisted demo
 cart. Verified synthetic students can complete an isolated demo checkout;
 live checkout, authentication and order submission remain unavailable.
 
+## Local backend foundations (Milestone 14)
+
+The separate [backend setup guide](backend/README.md) documents the new local-only
+Express/pg API, PostgreSQL migrations, synthetic disabled-account seeds, Windows
+PowerShell setup and disposable PostgreSQL tests. Its only endpoints are
+`GET /health` and `GET /ready`. It does not replace the legacy merchant service
+or connect to this frontend; all existing guest/demo behavior remains unchanged.
+Server configuration stays in `backend/.env`, never in public `VITE_*` values.
+See the [identity/schema mapping](backend/docs/contracts.md) for the next
+authentication milestone and remaining server-enforcement requirements.
+
 ## Prerequisites
 
 - Node.js 22.x and npm 10.x (verified with Node 22.14.0 and npm 10.9.2).
