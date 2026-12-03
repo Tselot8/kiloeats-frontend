@@ -1,8 +1,8 @@
-# KiloEats backend foundations
+# KiloEats local backend
 
-Milestone 14 adds a separate, local-only Express API and PostgreSQL schema.
-It is **not connected to the frontend**. It has no authentication, business
-endpoints or authorization middleware. Frontend demos and the legacy merchant
+Milestone 14 adds a separate, local-only Express API and PostgreSQL schema;
+Milestone 15 adds backend authentication, sessions and access checks. It is
+**not connected to the frontend** and has no business endpoints. Frontend demos and the legacy merchant
 service remain unchanged. The empty root `server.js` and legacy JSON files are
 left intact; they are not this server.
 
@@ -14,7 +14,8 @@ left intact; they are not this server.
 - `npm ci` in the repository root for the shared ESLint command; `npm ci` in
   `backend` for the separately locked Express and pg runtime dependencies.
 
-There is no Docker, ORM, dotenv, authentication library or SQLite substitute.
+Argon2 is the only additional authentication dependency; passwords use Argon2id.
+There is no Docker, ORM, dotenv or SQLite substitute.
 Node loads the server's ignored `.env` using its native `--env-file` option.
 
 ## Windows PowerShell setup
@@ -42,6 +43,8 @@ Copy-Item .env.example .env
 # Edit .env locally: replace YOUR_LOCAL_USER with kiloeats_local and the
 # password placeholder with the chosen password (URL-encode reserved characters).
 # Keep DATABASE_URL out of VITE_* variables, source files and logs.
+# Set the explicit TRUSTED_ORIGINS and SESSION_COOKIE_SECURE values from the
+# example; existing Milestone 14 .env files need these new auth settings too.
 
 npm.cmd run db:migrate
 npm.cmd run db:status
@@ -70,6 +73,8 @@ On other platforms use `npm` and put the PostgreSQL binaries on `PATH`, or set
 | `npm run db:migrate` | Apply pending versioned SQL migrations to the configured local dev/test database. |
 | `npm run db:status` | Read migration counts/checksums; makes no schema changes. |
 | `npm run db:seed` | Insert synthetic disabled development accounts and pending restaurants/memberships. |
+| `npm run account:provision` | Interactive local-only admin/staff creation and explicit staff assignment; hidden password input. |
+| `npm run sessions:prune` | Remove at most 1000 expired session rows per explicit run. |
 | `npm run test:unit` | Configuration, HTTP error/liveness/readiness and runner safety tests; no database. |
 | `npm run test:db` | Initialize, test, stop and remove a fresh private PostgreSQL cluster. |
 | `npm test` | Unit tests followed by the real PostgreSQL integration tests. |
@@ -94,12 +99,17 @@ Never log the URL or store it in public frontend configuration.
 | `GET /health` | 200 `{ "status": "ok" }` while the HTTP process is alive; no DB query. |
 | `GET /ready` | 200 `{ "status": "ready" }` only when PostgreSQL is reachable and all checked-in migrations match the applied versions/checksums; otherwise 503 `{ "status": "unavailable" }`. |
 
+The server also requires explicit auth origins and cookie configuration; see the
+[authentication endpoint and security contract](docs/authentication.md) for all
+`/auth` routes, fields, cookie/CSRF flow, expiries, limits and provisioning.
+
 Responses are not cached. Unknown paths return JSON 404. Invalid JSON and bodies
 over 8 KiB have safe 400/413 responses. Central error handling does not return
 stack traces, SQL, request contents or connection details. Startup refuses missing
 configuration. A valid configuration with an unavailable database still starts
 HTTP: health works, readiness stays 503. No migrations run automatically at startup.
-No CORS or frontend proxy is added because no integration exists yet.
+Credentialed CORS is restricted to explicit trusted origins on `/auth`; no
+frontend proxy/integration or legacy-service CORS changes are added.
 
 ## Schema and migrations
 
@@ -108,12 +118,14 @@ restaurant staff memberships and campus coverage. `002_campuses.sql` inserts
 exactly the four agreed campus IDs/names. `schema_migrations` records version,
 filename, SHA-256 checksum and application time. SQL line endings are normalized
 before hashing so Windows checkouts do not cause false checksum mismatches.
+`003_sessions.sql` adds persistent anonymous/authenticated sessions and account-
+change revocation triggers. Existing migration files are not changed.
 
 - Users have one platform role (`student`, `restaurant-staff`, `admin`), a
   case-insensitively unique email, display name, `active`/`disabled` status,
   password-hash column and separate optional email-verification timestamp.
   Disabled accounts may lack a hash; active accounts require a nonblank hash.
-  Hash generation/algorithm and authentication are **not implemented**.
+  Milestone 15 registration/provisioning writes Argon2id hashes; seeds remain disabled.
 - Student profiles reference one campus and use `not-submitted`, `pending`,
   `verified`, `rejected`. Email ownership does not grant student verification.
 - Restaurant approval and each staff membership's approval are separate
@@ -168,5 +180,8 @@ Tests cover fresh migration/seed setup, no-op re-runs, checksum refusal,
 transaction rollback, non-empty database refusal, constraints, independent
 verification states, CLI commands, actual HTTP startup, missing configuration,
 and database-unavailable readiness. SQLite is not used.
+Authentication tests run in a second fresh cluster and cover transaction rollback,
+CSRF/origins, sessions, expiry/revocation, actual Node restarts, role/restaurant
+checks, provisioning and abuse limits. No public probe routes are added.
 
 See [frontend contract mapping and next milestones](docs/contracts.md).
