@@ -1,8 +1,8 @@
 # Backend authentication contract (Milestone 15)
 
-This is a real **local backend** contract. The frontend is deliberately **not
-connected**: its unavailable auth adapter, guest identity and isolated role/order
-fixtures are unchanged. Nothing contacts the legacy Render service. No menu,
+This is a real **local backend** contract. Milestone 16 connects frontend
+signup/login/logout and identity through the [same-origin development proxy](../../docs/frontend-auth.md).
+Operational role/order fixtures remain isolated. Nothing contacts the legacy Render service. No menu,
 order, verification-review or evidence-upload endpoints are added.
 
 ## Local configuration and startup
@@ -65,10 +65,9 @@ are not trimmed or normalized and have no character-class rules. Login accepts
 existing nonempty passwords within the same upper bounds. Campuses are looked
 up in PostgreSQL: `aau-4k`, `aau-5k`, `aau-6k`, `yared-music-school`.
 
-The frontend's current signup adapter includes `phone` and different validation;
-this new API deliberately does not collect an unnecessary phone field. It rejects
-that old adapter payload until a later authorized integration aligns the fields
-and password limits. Do not change its URL to claim integration is complete.
+The Milestone 16 signup adapter removes the unsupported phone field and aligns
+password validation with this contract. The old phone-bearing payload is rejected.
+Authentication uses its own same-origin path, never the legacy merchant API setting.
 
 Validation failures return 400; unsupported content types return 415. A duplicate
 case-insensitive email returns generic registration-unavailable 409; registration
@@ -223,9 +222,9 @@ Do not enable credential/body/SQL-parameter logging in a later proxy or database
 configuration. Passwords are transient process inputs; JavaScript cannot guarantee
 immediate erasure of strings from memory.
 
-Before deployment/integration: agree enrollment/evidence/review policies, build
+Before deployment or operational integration: agree enrollment/evidence/review policies, build
 private review storage and server review APIs, plan audited staff/admin provisioning,
 choose TLS/proxy/cookie topology and distributed abuse protection, configure DB
 backups and least-privilege runtime versus migration credentials, and align the
-frontend adapter/validation deliberately. Email verification/delivery, resets,
+future business adapters deliberately. Email verification/delivery, resets,
 uploads, menu/order/payment APIs and student checkout integration remain out of scope.

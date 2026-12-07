@@ -70,12 +70,12 @@ test('future destinations are filtered through the server-identity matrix; no gu
 });
 
 test('student signup requires an agreed campus and never forwards roles or verification privileges', () => {
-  const values = { name: 'Synthetic', email: 'synthetic@unconfirmed-domain', phone: 'extension', password: 'x', confirmPassword: 'x', role: 'admin', verified: true, restaurantId: 'other' };
+  const values = { name: 'Synthetic', email: 'synthetic@unconfirmed-domain.test', phone: 'extension', password: 'synthetic password only', confirmPassword: 'synthetic password only', role: 'admin', verified: true, restaurantId: 'other' };
   for (const campus of CAMPUSES) {
     const input = { ...values, campusId: campus.id };
     assert.deepEqual(validateAuthFields('signup', input), {});
     const payload = buildAuthPayload('signup', input);
-    assert.deepEqual(Object.keys(payload).sort(), ['campusId', 'email', 'name', 'password', 'phone']);
+    assert.deepEqual(Object.keys(payload).sort(), ['campusId', 'email', 'name', 'password']);
   }
   assert.ok(validateAuthFields('signup', { ...values, campusId: 'other' }).campusId);
 });

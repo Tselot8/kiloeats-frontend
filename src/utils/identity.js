@@ -2,13 +2,15 @@ import { findCampus } from './studentBrowsing.js';
 
 export const GUEST_IDENTITY = Object.freeze({ status: 'ready', role: 'guest' });
 export const VERIFICATION_STATES = Object.freeze(['not-submitted', 'pending', 'verified', 'rejected']);
+// Explicit guest fallback for isolated harnesses; production uses AUTH_CLIENT.
 export const IDENTITY_SERVICE = Object.freeze({ async read() { return { role: 'guest' }; } });
 export const VERIFICATION_SERVICE = Object.freeze({ available: false });
 const unavailable = () => ({ status: 'unavailable', role: null });
 const text = (value) => typeof value === 'string' ? value.trim() : '';
 const unsafeCharacters = (value) => [...value].some((character) => character === '\\' || character.charCodeAt(0) <= 32 || character.charCodeAt(0) === 127);
 
-// This is a frontend adapter shape, not a claimed session API contract. No
+// Demo adapters use this normalizer. Real responses are first strictly parsed
+// by authClient.js against the backend contract. No
 // identity or role is read from browser storage, URL parameters, or auth forms.
 export const normalizeIdentity = (value) => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return unavailable();
@@ -22,8 +24,9 @@ export const normalizeIdentity = (value) => {
       verification: { status: value.verification.status, rejectionReason: text(value.verification.rejectionReason) } };
   }
   if (value.role === 'restaurant-staff') {
-    if (!text(value.restaurantId)) return unavailable();
-    return { status: 'ready', role: value.role, user, restaurantId: text(value.restaurantId), restaurantName: text(value.restaurantName) };
+    if (!text(value.restaurantId) && !Array.isArray(value.memberships)) return unavailable();
+    return { status: 'ready', role: value.role, user, restaurantId: text(value.restaurantId), restaurantName: text(value.restaurantName),
+      ...(Array.isArray(value.memberships) ? { memberships: value.memberships } : {}) };
   }
   return { status: 'ready', role: 'admin', user };
 };

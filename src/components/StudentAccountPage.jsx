@@ -12,7 +12,7 @@ const statusDetails = {
 };
 
 const StudentAccountPage = () => {
-  const { identity, reload, verificationService } = useIdentity();
+  const { identity, reload, verificationService, isolated } = useIdentity();
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState('');
   const inFlight = useRef(false);
@@ -43,7 +43,7 @@ const StudentAccountPage = () => {
     } finally { inFlight.current = false; if (mounted.current) setSubmitting(false); }
   };
   return <section className="identity-page" aria-labelledby="student-account-title">
-    <div className="page-header"><div><p className="auth-eyebrow">Student workspace</p><h2 ref={headingRef} tabIndex={-1} id="student-account-title">Account & verification</h2></div><Link className="button-link button-secondary" to="/cart">View demo cart</Link></div>
+    <div className="page-header"><div><p className="auth-eyebrow">Student workspace</p><h2 ref={headingRef} tabIndex={-1} id="student-account-title">Account & verification</h2></div><div className="container1"><button type="button" className="button-secondary" onClick={reload}>Refresh account</button><Link className="button-link button-secondary" to="/cart">View demo cart</Link></div></div>
     <div className="identity-account-card"><h3>{identity.user.name || 'Student account'}</h3><dl className="identity-account-details"><div><dt>Email</dt><dd>{identity.user.email || 'Not provided'}</dd></div><div><dt>Campus</dt><dd>{findCampus(identity.user.campusId).name}</dd></div></dl></div>
     <section className="verification-card" aria-labelledby="verification-heading"><div className="student-results-heading"><h3 id="verification-heading">Student verification</h3><span className={`verification-status verification-status-${status}`}>{detail.label}</span></div><p>{detail.description}</p>
       {status === 'rejected' && <div className="verification-rejection"><h4>Review reason</h4><p>{identity.verification.rejectionReason || 'No review reason was provided. A future support/review process will need to clarify what to correct.'}</p><p>Live resubmission is unavailable. Do not send ID documents through public email or this demo.</p></div>}
@@ -51,7 +51,7 @@ const StudentAccountPage = () => {
       {canSubmit && <button className="verification-submit" type="button" onClick={submit} disabled={!synthetic || submitting}>{submitting ? 'Submitting synthetic example…' : synthetic ? status === 'rejected' ? 'Resubmit synthetic example' : 'Submit synthetic example' : status === 'rejected' ? 'Resubmission unavailable' : 'Verification submission unavailable'}</button>}
       <p role="status" className="verification-progress">{submitting ? 'Submitting a synthetic example only. Please wait.' : ''}</p>
       {feedback && <p ref={feedbackRef} tabIndex={-1} className="menu-feedback menu-feedback-error" role="alert">{feedback}</p>}
-      {orderEligibility(identity) && <p><Link className="button-link button-secondary" to="/checkout">Review demo checkout</Link></p>}
+      {isolated && orderEligibility(identity) && <p><Link className="button-link button-secondary" to="/checkout">Review demo checkout</Link></p>}
       <p className="menu-helper">{orderEligibility(identity) ? 'Verification alone does not connect a live ordering service. Demo checkout requires the isolated synthetic service.' : 'You can browse and prepare a cart without verification. Ordering will require a verified student identity.'}</p>
     </section>
     <section className="verification-methods" aria-labelledby="verification-methods-title"><h3 id="verification-methods-title">Proposed verification methods</h3><div><article><h4>University email verification</h4><p>A future service could confirm control of a university email address. No approved domains or email-verification service are defined here. Email ownership alone does not prove current enrollment.</p></article><article><h4>Manual student-ID review</h4><p>A future private process could let authorized reviewers check student evidence. Live submission is unavailable; accepted documents, reviewer access, and retention/deletion rules still need agreement.</p></article></div></section>

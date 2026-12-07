@@ -1,9 +1,9 @@
 # Frontend access boundary to the local backend
 
 Milestone 15 implements the [backend authentication/session contract](authentication.md).
-This mapping does **not** connect it to the frontend, which stays guest-only in
-normal operation. No frontend URL, login behavior, fixture, legacy merchant
-request or demo state changes. A later adapter must align inputs and identity states.
+Milestone 16 [connects frontend authentication and identity](../../docs/frontend-auth.md).
+It does not connect the legacy merchant API or operational fixtures: real roles
+reach unavailable-service screens without mounting those components.
 
 | Existing boundary | Foundation / future server responsibility |
 | --- | --- |
@@ -21,7 +21,7 @@ request or demo state changes. A later adapter must align inputs and identity st
 `users.role` represents one primary platform role, matching the current frontend
 union. Composite role foreign keys keep profile/membership types consistent.
 Multiple restaurant memberships are representable, but the frontend currently
-uses one restaurant workspace: later frontend integration must select and validate an
+uses one restaurant workspace: future operational integration must select and validate an
 explicit membership, rather than silently choosing the first restaurant.
 Restaurant approval does not approve staff; staff approval does not approve a
 restaurant. Disabled seeded users grant no access. Database constraints provide
@@ -36,11 +36,10 @@ frontend fixtures and from the remote service.
 ## Later backend milestones (not implemented)
 
 1. Backend authentication/session foundations are implemented in Milestone 15.
-   Frontend integration, production TLS/proxy/cookie topology, distributed abuse
+   Frontend authentication integration is implemented in Milestone 16. Production TLS/proxy/cookie topology, distributed abuse
    controls, audited production provisioning and business-endpoint authorization
-   are still separate work. The current frontend signup includes a phone field
-   and different validation; its adapter must deliberately align with the new
-   narrower backend contract before any connection.
+   are still separate work. Signup fields and validation now match the narrower
+   backend contract; no live management/order/review adapters are enabled.
 2. Verification and access review: persistent review attempts/decisions, private
    evidence storage/access, rejection/resubmission, restaurant approval and
    restaurant-specific staff assignment. Set accepted evidence, enrollment checks,

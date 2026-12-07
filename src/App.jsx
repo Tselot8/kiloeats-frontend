@@ -48,8 +48,8 @@ export const AppWorkspace = ({ AdminWorkspace = AdminPage, checkoutService = CHE
           <Route path="/browse" element={<StudentBrowsePage />} />
           <Route path="/cart" element={<CartPage />} />
           <Route path="/checkout" element={<AccessGate area="checkout"><CheckoutPage /></AccessGate>} />
-          <Route path="/student/orders" element={<AccessGate area="student"><StudentOrdersPage /></AccessGate>} />
-          <Route path="/student/orders/:orderReference" element={<AccessGate area="student"><StudentOrdersPage /></AccessGate>} />
+          <Route path="/student/orders" element={<AccessGate area="student" operation="student-orders"><StudentOrdersPage /></AccessGate>} />
+          <Route path="/student/orders/:orderReference" element={<AccessGate area="student" operation="student-orders"><StudentOrdersPage /></AccessGate>} />
           <Route path="/restaurant/:restaurantId" element={<RestaurantDetailsWrapper />} />
           <Route path="/signup" element={<SignUpPage />} />
           <Route path="/login" element={<LoginPage />} />

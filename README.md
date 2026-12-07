@@ -5,20 +5,24 @@ delivery project. The existing interface primarily manages restaurant menus,
 incoming orders, and restaurant profiles. A separate student demo lets you
 browse synthetic restaurants and menus by campus and manage a persisted demo
 cart. Verified synthetic students can complete an isolated demo checkout;
-live checkout, authentication and order submission remain unavailable.
+signup/login/logout and identity are connected to the local session backend.
+Live checkout and order submission remain unavailable.
 
-## Local backend (Milestones 14–15)
+## Local backend and authentication (Milestones 14–16)
 
 The separate [backend setup guide](backend/README.md) documents the new local-only
 Express/pg API, PostgreSQL migrations, synthetic disabled-account seeds, Windows
-PowerShell setup and disposable PostgreSQL tests. Backend-only registration,
+PowerShell setup and disposable PostgreSQL tests. Registration,
 login/logout, sessions and role checks are documented in the
 [authentication contract](backend/docs/authentication.md), alongside `/health`
 and `/ready`. It does not replace the legacy merchant service
-or connect to this frontend; all existing guest/demo behavior remains unchanged.
+and is connected only through the dedicated authentication client. Real sessions
+cannot enable legacy merchant requests or synthetic operational services.
 Server configuration stays in `backend/.env`, never in public `VITE_*` values.
-See the [identity/schema mapping](backend/docs/contracts.md) for the next
-authentication milestone and remaining server-enforcement requirements.
+See the [identity/schema mapping](backend/docs/contracts.md) for
+remaining server-enforcement requirements. See [frontend authentication setup](docs/frontend-auth.md)
+for exact two-terminal commands, proxy/cookie settings, the role/readiness matrix,
+and isolated full-stack browser verification.
 
 ## Prerequisites
 
@@ -35,12 +39,13 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite, normally `http://localhost:5173`. Vite selects
-another port if that port is occupied. On Windows, use `npm.cmd` in place of
+Open `http://127.0.0.1:5173`. Vite uses a strict port so its origin stays in the
+backend's explicit trusted-origin list. On Windows, use `npm.cmd` in place of
 `npm` if PowerShell blocks the npm script.
 
 Use `npm ci` to reproduce `package-lock.json`; no environment variables or
-separate backend startup are required to start the frontend itself.
+separate backend startup are required to serve public demo browsing/cart. Without
+the local auth backend, identity is unavailable rather than a fabricated guest.
 
 ## Merchant API configuration
 
@@ -65,7 +70,8 @@ the value baked into the build, not a runtime server setting.
 keys, or private tokens in them.** Local `.env` files are ignored by Git; only
 the placeholder example is tracked. The API must permit the frontend origin
 through CORS, including existing PATCH/DELETE requests. Vite provides no API
-proxy or backend. Changing this setting does not enable authentication.
+proxy for that service. Authentication instead uses its separate same-origin
+`/auth` proxy and the Milestone 15 backend; changing VITE_API_BASE_URL cannot enable it.
 
 ## Commands
 
@@ -114,9 +120,10 @@ routes so direct links and refreshes work.
 
 Navigation follows the current frontend identity: public browsing/cart for
 everyone, student account for students, Menu/Orders/Profile for assigned staff,
-and the admin entry for admins. Shared login remains unavailable.
+and the admin entry for admins. Shared login uses the local session backend.
 Frontend gates prevent denied components from mounting; they do not secure the
-backend or establish restaurant ownership. Normal operation is always guest.
+backend or establish restaurant ownership. Real staff/admin identities see explicit
+unavailable-service views; their operational components never mount.
 
 Client-side page navigation updates the document title and focuses the new page
 heading. Initial direct loads preserve normal keyboard entry through the skip
@@ -140,7 +147,8 @@ the router's case/trailing-slash matching.
   and `http://localhost:3009/register`. Those services have no implementation
   here, read-only probes failed, and no usable registration/login/session
   contract was found. These requests and the client-side email-list check are
-  no longer made. Live auth submission is unavailable; no login endpoint is guessed.
+  no longer made. Milestone 16 uses only the documented `/auth` endpoints on the
+  separate local backend; it never uses those legacy registration URLs.
 - Menu, order, and profile reads surface HTTP, connection, timeout, and
   malformed-response errors with a retry action. Failed requests are distinct
   from genuinely empty or unavailable data.
@@ -262,40 +270,25 @@ the router's case/trailing-slash matching.
   needed to settle the payload contract; authorization, concurrent editing, and
   durability across restarts remain unverified.
 
-## Signup/login readiness and isolated tests
+## Connected signup/login and isolated tests
 
-- `/signup` and `/login` provide labeled fields, appropriate autocomplete,
-  required/email/matching-password validation, associated errors, and working
-  navigation. Signup registers student intent and requires an agreed campus;
-  there is no public role selector. Restaurant/admin access must be provisioned
-  by the platform. Phone is required without imposing
-  an undocumented format. Passwords have no invented length/composition policy.
-- **No live authentication capability is connected.** Normal routes show an
-  unavailable notice and disabled submission. Even programmatic form submission
-  cannot send credentials through the default adapter. There are no auth HTTP
-  calls, account creation, sessions, tokens, or real signed-in state. Frontend
-  route gates now show login-required/access-denied states and leave denied
-  merchant components unmounted, so those visits issue no merchant requests.
-- Candidate frontend adapter inputs are `{ name, email, phone, password, campusId }`
-  for signup and `{ email, password }` for login. These are not asserted backend
-  contracts. Confirmation and arbitrary authorization/session fields are excluded.
-  No transport URL is configured until a real service contract is established.
-- Valid submission attempts clear password fields; failures keep non-sensitive
-  fields and require re-entry of secrets. Passwords are never logged or persisted
-  by the app. Duplicate submissions are blocked while pending. Errors do not
-  echo provider messages, and success feedback never claims a session exists.
-- Browser fixture: with Vite running, open `/tests/fixtures/auth.html`. It has an
-  explicit isolated-test banner and injects an in-memory adapter into the same
-  screen component. Its success/failure outcomes create no account, session,
-  HTTP request, or credential storage. It records sanitized call metadata only.
-  Fixture controls exist only in that test entry; normal routes have no query,
-  storage, or environment switch for simulated auth. The production build excludes
-  this entry and its fixture code. Browser checks cover pending/duplicate actions,
-  failure recovery, password clearing, navigation, errors, and keyboard focus.
-- Backend work still needed: documented registration/login responses and error
-  contracts, server password policy and credential handling, account uniqueness,
-  verified session lifecycle, and server-enforced restaurant membership/owner
-  approval. No password reset, social login, or backend authentication is added.
+Milestone 16 connects the screens to the Milestone 15 local backend. Signup uses
+name, email, password and campus; confirmation is validated but never sent. Phone
+is removed to match the backend. Registration creates an unverified student and
+does not sign in. Login/logout and validated server identity use HttpOnly sessions
+and session-bound CSRF tokens through the dedicated same-origin /auth proxy.
+
+See [setup, contracts, role/service readiness and verification](docs/frontend-auth.md).
+Passwords/tokens/identity are never persisted in browser storage. Failed writes
+are not automatically repeated; read-only identity reconciliation distinguishes
+confirmed guests from unavailable services. Non-sensitive cart data survives auth.
+
+The explicit /tests/fixtures/auth.html and roles.html harnesses remain isolated,
+with no production URL/storage/environment role switch. Fixture success never
+creates a real session or enables live operations. Real staff/admin roles never
+mount legacy merchant components or the synthetic admin review service. Existing
+historical milestone verification notes below describe their original isolated checks;
+the Milestone 16 guide describes the current connected authentication behavior.
 
 ## Frontend reliability verification
 
@@ -407,30 +400,29 @@ the router's case/trailing-slash matching.
 
 ## Identity, route access, and proposed student verification
 
-`src/utils/identity.js` defines a frontend adapter shape; it is not an asserted
-backend session endpoint. `IdentityProvider` supports loading, ready guest,
-student, assigned restaurant staff, admin, and unavailable/unknown identity.
-The normal adapter resolves guest without a network call. URL parameters,
-local-storage roles, and signup values cannot create a session or enable roles.
-There is no automatic successful-login redirect. A future server identity must
-choose an authorized destination; return paths are limited to known internal
-routes and non-sensitive campus/item query parameters.
+`IdentityProvider` now loads the documented `/auth/me` response using strict
+server identity parsing. Loading, confirmed guest, student, staff, admin and
+unavailable states remain distinct. Successful login uses server-derived role
+destinations and safe internal return paths. URL parameters, local-storage roles
+and signup values cannot create a session or enable operational services.
+The following matrix distinguishes real role permission from service readiness;
+isolated test providers retain their fully intercepted demo behavior.
 
 | Routes | Guest | Student (any verification state) | Assigned restaurant staff | Admin |
 | --- | --- | --- | --- | --- |
 | `/browse`, `/restaurant/:id`, `/cart`, `/login`, `/signup` | Public | Public | Public | Public |
 | `/account` | Login required | Allowed | Denied | Denied |
-| `/checkout` | Login required, cart preserved | Verified only; synthetic adapter required | Denied | Denied |
-| `/student/orders`, `/student/orders/:orderReference` | Login required | Own orders only; synthetic service required | Denied | Denied |
-| `/`, `/edit-menu`, `/orders`, `/profile` | Login required | Denied | Allowed | Denied |
+| `/checkout` | Login required, cart preserved | Unverified: guidance; verified: service unavailable | Denied | Denied |
+| `/student/orders`, `/student/orders/:orderReference` | Login required | Service unavailable | Denied | Denied |
+| `/`, `/edit-menu`, `/orders`, `/profile` | Login required | Denied | Management unavailable; no components/requests | Denied |
 | `/admin` (both sections) | Login required | Denied | Denied | Review harness only; live service unavailable |
 
 Loading/unknown/failed identity never opens protected components. Public
-browsing/cart remain usable. Staff require a non-empty assigned restaurant ID,
-displayed in the header. **This is frontend behavior, not backend security.**
+browsing/cart remain usable. Staff memberships are server-derived; zero or multiple
+approved memberships never invent a workspace. **Frontend gates are not backend security.**
 The legacy merchant API remains global/unscoped and unchanged; an assignment
 label and hidden navigation do not enforce ownership or protect raw endpoints.
-Do not connect a real staff session until the backend can enforce that mapping.
+Real sessions cannot mount those legacy components or call that service.
 
 The student account page shows Not submitted, Pending, Verified, and Rejected,
 including a supplied rejection reason and future resubmission guidance. Only

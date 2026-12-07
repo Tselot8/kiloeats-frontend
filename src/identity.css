@@ -36,3 +36,6 @@
  .verification-methods article + article { padding: var(--space-4) 0 0; border-left: 0; border-top: 1px solid var(--color-border); }
  .identity-assignment { max-width: 100%; }
 }
+.session-controls { max-width: 100%; }
+.session-feedback { max-width: 26rem; margin: .5rem 0 0; font-size: .875rem; }
+.session-feedback button { display: block; margin-top: .5rem; }

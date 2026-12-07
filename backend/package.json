@@ -16,7 +16,8 @@
     "test:unit": "node --test test/config.test.js test/http.test.js test/safety.test.js test/auth.test.js",
     "test:db": "node scripts/test-db.js",
     "account:provision": "node --env-file=.env scripts/provision.js",
-    "sessions:prune": "node --env-file=.env scripts/prune-sessions.js"
+    "sessions:prune": "node --env-file=.env scripts/prune-sessions.js",
+    "test:frontend": "node test/frontend-auth.mjs"
   },
   "dependencies": {
     "argon2": "0.45.2",

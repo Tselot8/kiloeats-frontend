@@ -1,0 +1,150 @@
+# Frontend authentication integration (Milestone 16)
+
+Signup, login, logout and session identity now use the Milestone 15 backend.
+Browsing/cart are still **demo data**; checkout, student orders, merchant
+management and admin review do not have live services. A real role never enables
+the unauthenticated legacy merchant API or any synthetic operational adapter.
+
+## Exact local setup (PowerShell)
+
+Prepare the dedicated local PostgreSQL role/database following
+[backend setup](../backend/README.md). Do not use a remote or existing unrelated
+database. From the repository root:
+
+```powershell
+npm.cmd ci
+npm.cmd --prefix backend ci
+if (-not (Test-Path -LiteralPath backend/.env)) {
+  Copy-Item backend/.env.example backend/.env
+}
+# Edit backend/.env locally: replace DATABASE_URL placeholders with the dedicated
+# LOCAL database credentials. Include these explicit development settings:
+# TRUSTED_ORIGINS=http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:3001
+# SESSION_COOKIE_SECURE=false
+# SESSION_IDLE_SECONDS=1800
+# SESSION_ABSOLUTE_SECONDS=28800
+
+npm.cmd --prefix backend run db:migrate
+npm.cmd --prefix backend start
+```
+
+In another terminal, from the repository root:
+
+```powershell
+npm.cmd run dev
+```
+
+Open **http://127.0.0.1:5173**. Vite uses a strict port instead of silently moving
+to an origin absent from the trusted-origin list. Keep the same hostname across
+navigation because localhost and 127.0.0.1 have different cookies.
+
+The browser requests only relative `/auth/*`, with `credentials: same-origin`.
+Vite proxies that path to **http://127.0.0.1:3001**, preserving the browser Origin.
+If the backend port differs, set the **server-only** `AUTH_PROXY_TARGET` in root
+`.env.local` to its local origin and restart Vite. Only loopback targets without
+credentials or paths are accepted. It is independent of public
+`VITE_API_BASE_URL`, which still describes the inactive legacy merchant adapter.
+No database URL, password or session configuration belongs in `VITE_*` variables.
+
+Production requires an explicitly configured same-origin HTTPS reverse proxy for
+`/auth`, a matching trusted origin and Secure cookies. Vite's development proxy
+is not shipped. `npm run preview` has no authentication proxy; SPA fallback HTML
+is correctly shown as identity unavailable, not a guest confirmation. Production
+HTTPS/browser-cookie and reverse-proxy behavior have **not been verified** here.
+
+## Behavior and contracts
+
+- Signup sends exactly `{ name, email, password, campusId }`. Confirmation and
+  arbitrary authorization fields are excluded; the unsupported phone field is
+  removed. Validation matches the backend: name 1–120 Unicode characters,
+  email with basic dotted-domain syntax up to 254 input characters, supported
+  campus, matching passwords of 15–128 Unicode characters / at most 512 UTF-8
+  bytes, no complexity mix. Login allows existing nonempty passwords within
+  those upper limits. There are no approved university-domain assumptions.
+- A confirmed 201 registration does **not** sign in. The page explains that the
+  account is created, verification is not submitted, and login is the next step.
+- Every explicit auth mutation first reads `/auth/csrf`, then sends its current
+  session-bound token in `X-CSRF-Token`. Login accepts only a validated identity
+  and rotated token; logout requires the documented 204 before claiming success.
+  Tokens stay in module memory, cookies stay HttpOnly, passwords stay in the
+  current request only. No credentials/identity/evidence enter browser storage
+  or return URLs. Password fields clear on submission and principal changes,
+  without erasing newly typed input during an unchanged guest recheck.
+- Failed/malformed/lost mutation responses never repeat a write. The provider
+  performs a **read-only** identity reconciliation; the UI preserves non-sensitive
+  input, explains uncertain outcomes and offers Check current session. An explicit
+  new attempt must re-enter passwords and obtain a fresh CSRF token. Both form
+  and client locks prevent concurrent duplicate writes.
+- Identity is loaded from `/auth/me` on startup, route changes, focus/visibility,
+  and user activity after 30 seconds since the last check. There is no idle
+  polling that would keep an inactive session alive. Another tab's auth changes
+  broadcast only a change notification, not identity/tokens; focus works as fallback.
+  Refresh account and Retry identity check are reads. Expired/revoked sessions
+  become confirmed guests only after a valid guest response. Network, HTTP,
+  timeout, HTML fallback and malformed JSON/identity remain unavailable failures.
+- Strict identity parsing validates active account, known role, UUIDs, campus,
+  verification and restaurant memberships. Unknown response fields cannot enable
+  fixtures or services. Zero/multiple staff memberships do not invent an assigned
+  restaurant. Roles, verification, membership lists and destinations are server-derived.
+- Protected components unmount during identity checks/failures. Changes of
+  principal/role/verification/membership discard component caches, checkout
+  session/draft and cancellation clients. Public cart state/persistence stays
+  outside this reset. Late reads are aborted/ignored so they cannot restore old
+  identities. Safe return links allow only known internal routes and limited
+  non-sensitive campus/item parameters; wrong-role destinations use a role fallback.
+
+| Area | Real session behavior | Isolated harness |
+| --- | --- | --- |
+| Browse/menu/cart | Public, explicitly demo catalog/cart | Same demo behavior |
+| `/account` | Students only; current server verification; submission unavailable | Synthetic verification states/submission |
+| `/checkout` | Guests log in; unverified students get guidance; verified students see service unavailable; other roles denied | Verified synthetic checkout only |
+| `/student/orders/*` | Students see service unavailable; other roles denied | Owned in-memory demo orders |
+| Merchant routes | Staff navigation is visible, but management remains unavailable before components mount | Fully intercepted merchant fixtures |
+| `/admin` | Admin navigation is visible, but review remains unavailable before components mount | In-memory synthetic review service |
+
+Frontend gates do not secure existing raw legacy endpoints. The new backend's
+server checks apply to its own session/access boundary; business endpoints and
+transactional ownership enforcement are still future work. No Render requests
+are needed or sent by real sessions. No real verification upload/review endpoint,
+email verification, enrollment guarantee, order submission or payment is introduced.
+
+## Isolated verification
+
+```powershell
+# Repository root:
+npm.cmd run build
+npm.cmd run lint
+npm.cmd test
+npm.cmd --prefix backend test
+git diff --check
+```
+
+Client tests inject fetch and check CSRF rotation, strict identity parsing,
+expiry/guest versus failures, uncertain/duplicate writes, return links and service
+readiness. Backend tests use fresh disposable PostgreSQL clusters.
+
+The optional full-stack browser command consumes an **already installed local**
+Playwright tool and Microsoft Edge, without adding production dependencies:
+
+```powershell
+$env:PLAYWRIGHT_MODULE_PATH = 'C:\path\to\existing\node_modules\playwright\index.mjs'
+# If PostgreSQL tools are not on PATH:
+$env:PG_BIN = 'C:\Program Files\PostgreSQL\17\bin'
+npm.cmd --prefix backend run test:frontend
+```
+
+The placeholder tool path must be replaced. This runner creates a private marked
+PostgreSQL cluster, migrates it, provisions explicitly synthetic staff/admin,
+starts the real API and Vite proxy, and blocks external browser requests. It
+checks registration/login/account/refresh/logout/cart retention at 360, 390, 768,
+1440px, invalid login, database-forced expiry/revocation, actual API outage/recovery,
+CSRF rejection, intercepted malformed identity, verified-service unavailability,
+and staff/admin direct routes. Screenshots and a sanitized report go to a printed
+temporary directory; all owned browsers/servers/database processes are closed.
+No real personal data or credentials are used. The runner is not in application
+imports or production output. Existing `/tests/fixtures/*.html` remain explicit
+in-memory harnesses with no normal-route/production role switch.
+
+Remaining limits: no production HTTPS/cookie/proxy validation, no physical-device
+or screen-reader audit, per-process rate limits need production/NAT review, and
+live management/order/review services require separately authorized backend work.

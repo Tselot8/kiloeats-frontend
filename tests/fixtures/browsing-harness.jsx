@@ -31,7 +31,7 @@ const service = Object.fromEntries(['listRestaurants', 'getRestaurantMenu'].map(
 
 createRoot(document.getElementById('fixture-root')).render(
   <MemoryRouter initialEntries={['/browse?campus=aau-4k']}>
-    <IdentityProvider>
+    <IdentityProvider isolated>
     <CartProvider getStorage={getFixtureCartStorage}>
     <RouteFocus />
     <p style={{ padding: '12px 16px', background: '#24332f', color: 'white', margin: 0 }}>ISOLATED BROWSING TEST: empty, failure and delayed responses. No remote service.</p>

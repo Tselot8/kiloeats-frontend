@@ -146,4 +146,4 @@ export const Controls = () => {
     </div><p role="status" style={{ margin: '8px 0 0' }}>{reviewHint}</p>
   </aside>;
 };
-createRoot(document.getElementById('fixture-root')).render(<MemoryRouter initialEntries={['/browse?campus=aau-4k']}><IdentityProvider service={service} verificationService={verificationService}><CartProvider getStorage={getFixtureCartStorage} catalog={checkoutService.catalog}><Controls /><AppWorkspace AdminWorkspace={SyntheticAdminWorkspace} checkoutService={checkoutService} /></CartProvider></IdentityProvider></MemoryRouter>);
+createRoot(document.getElementById('fixture-root')).render(<MemoryRouter initialEntries={['/browse?campus=aau-4k']}><IdentityProvider isolated service={service} verificationService={verificationService}><CartProvider getStorage={getFixtureCartStorage} catalog={checkoutService.catalog}><Controls /><AppWorkspace AdminWorkspace={SyntheticAdminWorkspace} checkoutService={checkoutService} /></CartProvider></IdentityProvider></MemoryRouter>);

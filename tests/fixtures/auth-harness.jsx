@@ -30,7 +30,7 @@ const service = {
 
 createRoot(document.getElementById("fixture-root")).render(
   <MemoryRouter initialEntries={["/signup"]}>
-    <IdentityProvider>
+    <IdentityProvider isolated>
     <CartProvider getStorage={getFixtureCartStorage}>
     <p style={{ margin: 0, padding: "12px 16px", background: "#24332f", color: "white" }}>ISOLATED AUTH TEST: outcomes are simulated. No account or session is created.</p>
     <div className="app">

@@ -7,7 +7,7 @@ const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });
 
 test('signup validates all existing required fields, including confirmation', () => {
-  assert.deepEqual(Object.keys(validateAuthFields('signup')), ['name', 'email', 'phone', 'campusId', 'password', 'confirmPassword']);
+  assert.deepEqual(Object.keys(validateAuthFields('signup')), ['name', 'email', 'campusId', 'password', 'confirmPassword']);
   assert.deepEqual(validateAuthFields('signup', signup), {});
   assert.ok(validateAuthFields('signup', { ...signup, name: ' ', phone: ' ' }).name);
   assert.ok(validateAuthFields('signup', { ...signup, confirmPassword: 'different' }).confirmPassword);
@@ -20,18 +20,20 @@ test('login requires email and password without adding owner or signup fields', 
 
 test('email syntax matches existing form validation and rejects invalid addresses', () => {
   for (const email of ['invalid', 'two@@example.test', 'space here@example.test']) assert.ok(validateAuthFields('login', { email, password: 'synthetic' }).email);
-  assert.deepEqual(validateAuthFields('login', { email: 'user@campus', password: 'synthetic' }), {});
+  assert.ok(validateAuthFields('login', { email: 'user@campus', password: 'synthetic' }).email);
 });
 
-test('no unsupported length, composition, or phone-format rule is invented', () => {
-  for (const password of ['a', 'a very long plain password', ' leading and trailing ']) {
+test('signup uses the documented backend length bounds without composition or phone rules', () => {
+  for (const password of ['a very long plain password', ' leading and trailing ']) {
     assert.deepEqual(validateAuthFields('signup', { ...signup, phone: 'campus extension', password, confirmPassword: password }), {});
   }
+  assert.ok(validateAuthFields('signup', { ...signup, password: 'a', confirmPassword: 'a' }).password);
+  assert.ok(validateAuthFields('signup', { ...signup, password: 'x'.repeat(129), confirmPassword: 'x'.repeat(129) }).password);
 });
 
 test('signup payload excludes confirmation and arbitrary authorization/session fields', () => {
   const payload = buildAuthPayload('signup', { ...signup, name: ' Fixture User ', email: ' fixture@example.test ', role: 'Restaurant Owner', isAdmin: true, session: 'never forward' });
-  assert.deepEqual(payload, { name: 'Fixture User', email: signup.email, phone: signup.phone, campusId: signup.campusId, password: signup.password });
+  assert.deepEqual(payload, { name: 'Fixture User', email: signup.email, campusId: signup.campusId, password: signup.password });
   assert.equal(Object.hasOwn(payload, 'confirmPassword'), false);
   assert.equal(Object.hasOwn(payload, 'role'), false);
 });
@@ -47,13 +49,13 @@ test('invalid campuses, payloads, and modes cannot be submitted as valid inputs'
   assert.throws(() => buildAuthPayload('other', signup), /Unsupported/);
 });
 
-test('normal service is unavailable and never makes a request', async () => {
+test('normal service is available; an explicitly unavailable adapter never makes requests', async () => {
   let requests = 0;
   globalThis.fetch = async () => { requests++; throw new Error('No live auth request is permitted'); };
-  assert.equal(AUTH_SERVICE.available, false);
+  assert.equal(AUTH_SERVICE.available, true);
   assert.equal(Object.isFrozen(AUTH_SERVICE), true);
-  assert.deepEqual(await submitAuth('signup', signup), { state: 'unavailable' });
-  assert.deepEqual(await submitAuth('login', signup), { state: 'unavailable' });
+  assert.deepEqual(await submitAuth('signup', signup, { available: false }), { state: 'unavailable' });
+  assert.deepEqual(await submitAuth('login', signup, { available: false }), { state: 'unavailable' });
   assert.equal(requests, 0);
 });
 
