@@ -167,7 +167,8 @@ lost-response cases use actual database writes. External requests are blocked.
 The runner prints a temporary screenshot/report directory and stops all owned
 browsers, servers and private database processes.
 
-Menu, orders, admin review, student verification submission and live student
+Menu is now connected separately through the [Milestone 18 contract](restaurant-menus.md).
+Incoming orders, admin review, student verification submission and live student
 ordering remain unavailable for real sessions. Restaurant onboarding/approval,
 campus management and production HTTPS/cookie/proxy behavior remain outside this
 milestone. Frontend route gates are not security for the unchanged raw legacy API.

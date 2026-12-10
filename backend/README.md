@@ -4,7 +4,8 @@ Milestone 14 adds a separate, local-only Express API and PostgreSQL schema;
 Milestone 15 adds backend authentication, sessions and access checks. It is
 connected to frontend authentication/identity in Milestone 16 and the
 [owned restaurant profile API](docs/restaurant-profiles.md) in Milestone 17.
-Other business endpoints remain unavailable. Frontend demos and the legacy merchant
+Milestone 18 adds [owned menu items](docs/restaurant-menus.md), durable creation receipts
+and versioned archival. Other business endpoints remain unavailable. Frontend demos and the legacy merchant
 service remain unchanged. The empty root `server.js` and legacy JSON files are
 left intact; they are not this server.
 
@@ -128,6 +129,8 @@ before hashing so Windows checkouts do not cause false checksum mismatches.
 change revocation triggers. Existing migration files are not changed.
 `004_restaurant_profiles.sql` adds nullable business fields and a version trigger
 without changing approval/ownership/coverage; see the profile contract.
+`005_restaurant_menu.sql` adds owned item UUIDs, ETB integer minor units,
+availability/archival/version constraints and transactional creation receipts.
 
 - Users have one platform role (`student`, `restaurant-staff`, `admin`), a
   case-insensitively unique email, display name, `active`/`disabled` status,
@@ -193,5 +196,9 @@ CSRF/origins, sessions, expiry/revocation, actual Node restarts, role/restaurant
 checks, provisioning and abuse limits. No public probe routes are added.
 Profile tests use a third fresh cluster and cover cross-restaurant denial,
 transactional revocation checks, version conflicts, rollback and real server restarts.
+Menu tests use a fourth fresh cluster: ownership/CSRF, same-name independence,
+concurrent idempotent creation, receipt mismatch/reconciliation, archival, stale
+updates, revocation races, rollback and persistence across actual Node restarts.
+See the [menu contract](docs/restaurant-menus.md) for `test:frontend-menu` and payloads.
 
 See [frontend contract mapping and next milestones](docs/contracts.md).

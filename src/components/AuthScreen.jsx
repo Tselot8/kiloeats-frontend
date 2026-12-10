@@ -104,7 +104,7 @@ const AuthScreen = ({ mode, service }) => {
       </div>
       <div className="auth-card">
         {feedback && <div ref={feedbackRef} tabIndex={-1} className={`auth-feedback auth-feedback-${feedback.state}`} role={feedback.state === "error" ? "alert" : "status"}>{feedback.message}{feedback.state === 'error' && <p><button type="button" className="button-secondary" onClick={reload}>Check current session</button></p>}</div>}
-        {signedIn ? <div className="auth-form"><h3>Signed in as {identity.user.name}</h3><p>Your role and access come from the server. Live ordering and management services remain unavailable.</p><Link className="button-link" to={identityDestination(identity, params.has('returnTo') ? requested : undefined)}>Continue to your workspace</Link><p>Use Log out in the header to switch accounts.</p></div> : <>
+        {signedIn ? <div className="auth-form"><h3>Signed in as {identity.user.name}</h3><p>Your role and access come from the server. Assigned restaurant profiles and menus are connected; ordering and reviews remain unavailable.</p><Link className="button-link" to={identityDestination(identity, params.has('returnTo') ? requested : undefined)}>Continue to your workspace</Link><p>Use Log out in the header to switch accounts.</p></div> : <>
         {!available && <div className="auth-unavailable" id={`${prefix}-availability`}>
           <h3>{signup ? "Signup unavailable" : "Login unavailable"}</h3>
           <p>{signup ? "Account creation is not available yet. No registration request will be sent." : "Sign-in is not available yet. No credentials will be sent."}</p>

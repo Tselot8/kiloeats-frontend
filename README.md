@@ -6,10 +6,10 @@ incoming orders, and restaurant profiles. A separate student demo lets you
 browse synthetic restaurants and menus by campus and manage a persisted demo
 cart. Verified synthetic students can complete an isolated demo checkout;
 signup/login/logout and identity are connected to the local session backend.
-Restaurant staff can view/edit approved assigned profiles through the new backend.
-Live checkout, order submission, menu/order management and reviews remain unavailable.
+Restaurant staff can view/edit approved assigned profiles and individual menu items through the new backend.
+Live checkout, order submission, incoming-order management and reviews remain unavailable.
 
-## Local backend, authentication and profiles (Milestones 14–17)
+## Local backend, authentication, profiles and menus (Milestones 14–18)
 
 The separate [backend setup guide](backend/README.md) documents the new local-only
 Express/pg API, PostgreSQL migrations, synthetic disabled-account seeds, Windows
@@ -17,7 +17,7 @@ PowerShell setup and disposable PostgreSQL tests. Registration,
 login/logout, sessions and role checks are documented in the
 [authentication contract](backend/docs/authentication.md), alongside `/health`
 and `/ready`. It does not replace the legacy merchant service
-and is connected through dedicated authentication and profile clients. Real sessions
+and is connected through dedicated authentication, profile and menu clients. Real sessions
 cannot enable legacy merchant requests or synthetic operational services.
 Server configuration stays in `backend/.env`, never in public `VITE_*` values.
 See the [identity/schema mapping](backend/docs/contracts.md) for
@@ -26,6 +26,8 @@ for exact two-terminal commands, proxy/cookie settings, the role/readiness matri
 and isolated full-stack browser verification.
 The [Milestone 17 profile contract](backend/docs/restaurant-profiles.md) documents
 ownership, editable fields, conflicts, draft recovery and the profile browser command.
+The [Milestone 18 menu contract](backend/docs/restaurant-menus.md) documents item operations,
+archival, ETB minor units, creation keys, version checks and read-only reconciliation.
 
 ## Prerequisites
 
@@ -85,7 +87,7 @@ cannot enable them. Real sessions never mount the legacy components.
 | `npm run build` | Build production assets into `dist/`. |
 | `npm run lint` | Check JavaScript and JSX with ESLint. |
 | `npm test` | Run all isolated regression tests; no live requests or credentials. |
-| `npm run test:menu` | Run isolated menu API and validation regression tests with Node's built-in test runner. No live requests are made. |
+| `npm run test:menu` | Run legacy fixture and authenticated menu client/controller tests: selection, validation, drafts, conflicts, creation recovery and identity races. No live requests. |
 | `npm run test:orders` | Run isolated order parsing, transition, mutation, and read-back regression tests. No live requests are made. |
 | `npm run test:profile` | Run legacy fixture tests plus new profile client, selection, draft, conflict, uncertainty and identity-race tests. No live requests are made. |
 | `npm run test:auth` | Run isolated auth validation, payload, availability, and adapter-failure tests. No live requests are made. |
@@ -106,8 +108,8 @@ routes so direct links and refreshes work.
 
 | Route | Screen |
 | --- | --- |
-| `/` | Menu cards, add-food dialog, and confirmed removal. |
-| `/edit-menu` | Select and edit a menu item by ID; card links preselect it with `?item=<id>`. |
+| `/` | Assigned backend menu cards, item creation, availability and confirmed archival. |
+| `/edit-menu` | Select/edit backend items by stable UUID, with versioned drafts and conflict recovery; `?item=<id>` supports direct selection. |
 | `/orders` | Incoming orders, preparation status, accept/ready actions, and confirmed decline/deletion. |
 | `/profile` | Backend-backed assigned profiles, explicit membership selection and accessible versioned editing/recovery. |
 | `/signup` | Student registration UI with one of the four campuses; live submission unavailable. |
@@ -128,7 +130,7 @@ and the admin entry for admins. Shared login uses the local session backend.
 Frontend gates prevent denied components from mounting; they do not secure the
 backend or establish restaurant ownership. Real staff/admin identities see explicit
 unavailable-service views for unfinished operations. Only the new staff profile
-service is enabled; legacy operational components never mount for real sessions.
+and individual-menu services are enabled; legacy operational components never mount for real sessions.
 
 Client-side page navigation updates the document title and focuses the new page
 heading. Initial direct loads preserve normal keyboard entry through the skip
@@ -168,6 +170,15 @@ the router's case/trailing-slash matching.
 
 ## Menu management and remaining service constraints
 
+Normal staff menus use [the Milestone 18 contract](backend/docs/restaurant-menus.md):
+database-generated item UUIDs, ETB integer minor units, individual writes, availability,
+versioned archival and durable creation keys. Multiple memberships require explicit
+selection. Conflicts/uncertain outcomes preserve input and require deliberate read-only
+review before another write. Student demo browsing/cart stay separate.
+
+The following constraints describe the retained **isolated legacy fixture adapter**,
+not the new authenticated menu service:
+
 - Add/edit forms validate required names and descriptions, non-negative birr
   prices with at most two decimal places, and optional HTTP(S) image URLs.
   Failed saves retain the draft. Submissions and dialog dismissal are disabled
@@ -189,7 +200,7 @@ the router's case/trailing-slash matching.
   new response contract; persistence across reloads has not been verified live.
 - Whole-menu replacement cannot prevent concurrent users from overwriting
   changes between that GET and PATCH. Atomic per-item operations, version
-  checking, server validation, ownership checks, and safe automatic retries
+  checking, server validation, ownership checks, and idempotent creation
   require backend support. No new endpoints are assumed here.
 - A connection failure during PATCH leaves its outcome uncertain. The UI keeps
   the draft, explains that the change may have reached the service, and does
@@ -426,7 +437,8 @@ isolated test providers retain their fully intercepted demo behavior.
 | `/checkout` | Login required, cart preserved | Unverified: guidance; verified: service unavailable | Denied | Denied |
 | `/student/orders`, `/student/orders/:orderReference` | Login required | Service unavailable | Denied | Denied |
 | `/profile` | Login required | Denied | New backend profile; approved membership/restaurant required | Denied |
-| `/`, `/edit-menu`, `/orders` | Login required | Denied | Management unavailable; no components/requests | Denied |
+| `/`, `/edit-menu` | Login required | Denied | Backend menu; explicit restaurant selection and current ownership | Denied |
+| `/orders` | Login required | Denied | Service unavailable; no legacy requests | Denied |
 | `/admin` (both sections) | Login required | Denied | Denied | Review harness only; live service unavailable |
 
 Loading/unknown/failed identity never opens protected components. Public

@@ -3,8 +3,8 @@ import "./App.css";
 import "./studentBrowsing.css";
 import "./cart.css";
 import "./identity.css";
-import MenuPage from "./components/MenuPage.jsx";
-import EditMenuPage from "./components/EditMenuPage.jsx";
+import RestaurantMenuRoute from "./components/RestaurantMenuRoute.jsx";
+import RestaurantMenuProvider from "./context/RestaurantMenuProvider.jsx";
 import OrdersPage from "./components/OrdersPage.jsx";
 import RestaurantProfileRoute from "./components/RestaurantProfileRoute.jsx";
 import RestaurantDetailsWrapper from "./components/RestaurantDetailsWrapper.jsx";
@@ -30,7 +30,7 @@ import "./checkout.css";
 import "./studentOrders.css";
 
 export const AppWorkspace = ({ AdminWorkspace = AdminPage, checkoutService = CHECKOUT_SERVICE }) => (
-  <CheckoutProvider service={checkoutService}>
+  <RestaurantMenuProvider><CheckoutProvider service={checkoutService}>
     <RouteFocus />
     <div className="app">
       <div className="reference-backdrop" aria-hidden="true" />
@@ -39,8 +39,8 @@ export const AppWorkspace = ({ AdminWorkspace = AdminPage, checkoutService = CHE
       <main id="main-content" className="layout-container app-main" tabIndex={-1}>
         <CartFeedback />
         <Routes>
-          <Route path="/" element={<AccessGate area="merchant"><MenuPage /></AccessGate>} />
-          <Route path="/edit-menu" element={<AccessGate area="merchant"><EditMenuPage /></AccessGate>} />
+          <Route path="/" element={<RestaurantMenuRoute />} />
+          <Route path="/edit-menu" element={<RestaurantMenuRoute editing />} />
           <Route path="/orders" element={<AccessGate area="merchant"><OrdersPage /></AccessGate>} />
           <Route path="/profile" element={<RestaurantProfileRoute />} />
           <Route path="/account" element={<AccessGate area="student"><StudentAccountPage /></AccessGate>} />
@@ -76,7 +76,7 @@ export const AppWorkspace = ({ AdminWorkspace = AdminPage, checkoutService = CHE
       </footer>
     </div>
     <CartConfirmation />
-  </CheckoutProvider>
+  </CheckoutProvider></RestaurantMenuProvider>
 );
 
 AppWorkspace.propTypes = {

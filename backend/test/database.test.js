@@ -49,13 +49,13 @@ test('fresh disposable PostgreSQL foundations', async (t) => {
     const base = await httpServer(t, createApp({ checkReadiness: () => databaseReady(pool) }));
     assert.equal((await fetch(`${base}/health`)).status, 200);
     assert.equal((await fetch(`${base}/ready`)).status, 503);
-    assert.deepEqual(await migrate(client, config), { applied: ['001_accounts_access.sql', '002_campuses.sql', '003_sessions.sql', '004_restaurant_profiles.sql'], total: 4 });
+    assert.deepEqual(await migrate(client, config), { applied: ['001_accounts_access.sql', '002_campuses.sql', '003_sessions.sql', '004_restaurant_profiles.sql', '005_restaurant_menu.sql'], total: 5 });
     assert.equal((await fetch(`${base}/ready`)).status, 200);
   });
 
   await t.test('migration reruns are no-ops and the four campus IDs match the frontend', async () => {
-    assert.deepEqual(await migrate(client, config), { applied: [], total: 4 });
-    assert.deepEqual(await migrationStatus(client), { applied: 4, total: 4, current: true });
+    assert.deepEqual(await migrate(client, config), { applied: [], total: 5 });
+    assert.deepEqual(await migrationStatus(client), { applied: 5, total: 5, current: true });
     const { rows } = await client.query('SELECT id, name FROM campuses ORDER BY id');
     assert.deepEqual(rows, [
       { id: 'aau-4k', name: 'AAU 4K' }, { id: 'aau-5k', name: 'AAU 5K' },
@@ -89,11 +89,11 @@ test('fresh disposable PostgreSQL foundations', async (t) => {
 
   await t.test('failed migration rolls back both DDL and version record', async () => {
     const files = await loadMigrations();
-    files.push({ version: 5, name: '005_rollback_probe.sql', checksum: 'test-only',
+    files.push({ version: 6, name: '006_rollback_probe.sql', checksum: 'test-only',
       sql: 'CREATE TABLE public.rollback_probe (id integer); SELECT nonexistent_foundation_test_function();' });
     await assert.rejects(() => migrate(client, config, files), (error) => error.code === '42883');
     assert.equal((await client.query("SELECT to_regclass('public.rollback_probe') AS name")).rows[0].name, null);
-    assert.equal((await migrationStatus(client)).applied, 4);
+    assert.equal((await migrationStatus(client)).applied, 5);
   });
 
   await t.test('unmanaged non-empty databases are refused with existing data untouched', async () => {

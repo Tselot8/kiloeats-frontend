@@ -14,8 +14,9 @@ const MenuDialog = ({ title, children, onDismiss, busy, fallbackFocusSelector = 
     return () => {
       dialog.close();
       document.body.style.overflow = previousOverflow;
-      const preferred = returnFocusSelector && document.querySelector(returnFocusSelector);
-      if (preferred && !preferred.matches(':disabled')) preferred.focus();
+      const preferred = returnFocusSelector?.split(',').map((selector) => document.querySelector(selector.trim()))
+        .find((element) => element && !element.matches(':disabled'));
+      if (preferred) preferred.focus();
       else if (opener?.isConnected) opener.focus();
       else document.querySelector(fallbackFocusSelector)?.focus();
     };

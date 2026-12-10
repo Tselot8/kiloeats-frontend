@@ -13,12 +13,13 @@
     "db:status": "node --env-file=.env scripts/migrate.js --status",
     "db:seed": "node --env-file=.env scripts/seed.js",
     "test": "node scripts/test.js",
-    "test:unit": "node --test test/config.test.js test/http.test.js test/safety.test.js test/auth.test.js test/profile.test.js",
+    "test:unit": "node --test test/config.test.js test/http.test.js test/safety.test.js test/auth.test.js test/profile.test.js test/menu.test.js",
     "test:db": "node scripts/test-db.js",
     "account:provision": "node --env-file=.env scripts/provision.js",
     "sessions:prune": "node --env-file=.env scripts/prune-sessions.js",
     "test:frontend": "node test/frontend-auth.mjs",
-    "test:frontend-profile": "node test/frontend-profile.mjs"
+    "test:frontend-profile": "node test/frontend-profile.mjs",
+    "test:frontend-menu": "node test/frontend-menu.mjs"
   },
   "dependencies": {
     "argon2": "0.45.2",

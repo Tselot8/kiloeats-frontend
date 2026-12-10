@@ -47,7 +47,7 @@ const AppHeader = () => {
             </Link>
           </h1>
           <p className="workspace-label">{identity.status === 'loading' ? 'Checking identity…' : staff ? 'Restaurant workspace' : student ? 'Student workspace' : admin ? 'Admin workspace' : identity.status === 'unavailable' ? 'Identity unavailable' : 'Guest browsing'}</p>
-          {staff && <p className="identity-assignment">{identity.restaurantId ? `Assigned: ${identity.restaurantName || identity.restaurantId}` : 'Choose an approved restaurant on Profile.'}{!isolated && ' Menu and orders unavailable.'}</p>}
+          {staff && <p className="identity-assignment">{identity.restaurantId ? `Assigned: ${identity.restaurantName || identity.restaurantId}` : 'Choose an approved restaurant on Menu or Profile.'}{!isolated && ' Orders unavailable.'}</p>}
         </div>
         <div className="header-navigation">
           <nav className={`primary-nav identity-nav identity-nav-${staff ? 'staff' : 'other'}`} aria-label="Main navigation">

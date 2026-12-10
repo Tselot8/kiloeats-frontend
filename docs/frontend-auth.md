@@ -2,8 +2,9 @@
 
 Signup, login, logout and session identity now use the Milestone 15 backend.
 Browsing/cart are still **demo data**; checkout, student orders, merchant
-menu/order management and admin review do not have live services. Milestone 17
-connects [staff restaurant profiles](../backend/docs/restaurant-profiles.md). A real role never enables
+incoming-order management and admin review do not have live services. Milestones 17 and 18
+connect [staff profiles](../backend/docs/restaurant-profiles.md) and
+[individual menu items](../backend/docs/restaurant-menus.md). A real role never enables
 the unauthenticated legacy merchant API or any synthetic operational adapter.
 
 ## Exact local setup (PowerShell)
@@ -101,7 +102,8 @@ HTTPS/browser-cookie and reverse-proxy behavior have **not been verified** here.
 | `/checkout` | Guests log in; unverified students get guidance; verified students see service unavailable; other roles denied | Verified synthetic checkout only |
 | `/student/orders/*` | Students see service unavailable; other roles denied | Owned in-memory demo orders |
 | `/profile` | Authorized staff use the new backend; multiple memberships require explicit selection | Intercepted legacy profile fixture |
-| Menu/order merchant routes | Staff navigation is visible, but management remains unavailable before components mount | Fully intercepted merchant fixtures |
+| `/`, `/edit-menu` | Authorized staff manage individual backend items; explicit selection, versions and creation recovery | Intercepted legacy whole-menu fixtures |
+| `/orders` | Management remains unavailable before components mount | Fully intercepted merchant fixtures |
 | `/admin` | Admin navigation is visible, but review remains unavailable before components mount | In-memory synthetic review service |
 
 Frontend gates do not secure existing raw legacy endpoints. The new backend's
@@ -149,4 +151,4 @@ in-memory harnesses with no normal-route/production role switch.
 
 Remaining limits: no production HTTPS/cookie/proxy validation, no physical-device
 or screen-reader audit, per-process rate limits need production/NAT review, and
-live menu/order/review services require separately authorized backend work.
+live incoming-order/review services require separately authorized backend work.
