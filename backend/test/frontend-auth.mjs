@@ -12,6 +12,7 @@ import { migrate } from '../src/migrations.js';
 import { loadAuthConfig } from '../src/auth/config.js';
 import { createAuth } from '../src/auth/http.js';
 import { createApp } from '../src/app.js';
+import { createProfileRouter } from '../src/restaurants/profile.js';
 import { provisionAccount } from '../src/auth/provision.js';
 
 // FULL_STACK_AUTH_FIXTURE: this file is never imported by the application.
@@ -39,13 +40,14 @@ try {
   const origin = `http://127.0.0.1:${frontPort}`;
   const authConfig = loadAuthConfig({ TRUSTED_ORIGINS: origin, SESSION_COOKIE_SECURE: 'false' }, 'test');
   const startApi = async () => {
-    api = createApp({ auth: createAuth({ pool, config: authConfig }), checkReadiness: async () => true, reportError: (message) => logs.push(message) }).listen(apiPort, '127.0.0.1');
+    const auth = createAuth({ pool, config: authConfig });
+    api = createApp({ auth, profiles: createProfileRouter({ pool, auth, config: authConfig }), checkReadiness: async () => true, reportError: (message) => logs.push(message) }).listen(apiPort, '127.0.0.1');
     await once(api, 'listening');
   };
   await startApi();
   vite = await createServer({ root: fileURLToPath(new URL('../../', import.meta.url)), logLevel: 'silent', server: {
     host: '127.0.0.1', port: frontPort, strictPort: true,
-    proxy: { '^/auth(?:/|$)': { target: `http://127.0.0.1:${apiPort}`, changeOrigin: false } },
+    proxy: { '^/auth(?:/|$)': { target: `http://127.0.0.1:${apiPort}`, changeOrigin: false }, '^/api(?:/|$)': { target: `http://127.0.0.1:${apiPort}`, changeOrigin: false } },
   } });
   await vite.listen();
   browser = await chromium.launch({ channel: 'msedge', headless: true });
@@ -184,7 +186,7 @@ try {
     for (const width of [360, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       for (const path of paths) {
-        await page.goto(origin + path); await visible(page.getByRole('heading', { name: heading }));
+        await page.goto(origin + path); await visible(page.getByRole('heading', { name: path === '/profile' ? 'Profile' : heading, exact: true }));
         await overflow(`${email.startsWith('synthetic.staff') ? 'staff' : 'admin'}-${width}-${path}`);
       }
       if (width === 360 || width === 1440) await screenshot(`${email.startsWith('synthetic.staff') ? 'staff' : 'admin'}-${width}`);

@@ -5,7 +5,7 @@ import { accountDetails, fields } from './validation.js';
 import { hashPassword, checkPassword, passwordWork } from './passwords.js';
 import { sessionMiddleware, insertSession, setSessionCookie, clearSessionCookie, csrfMatches, lockSession, currentIdentity } from './sessions.js';
 
-export function trustedOrigins(config) {
+export function trustedOrigins(config, methods = ['GET', 'POST']) {
   return (req, res, next) => {
     const origin = req.get('Origin');
     res.vary('Origin');
@@ -14,10 +14,10 @@ export function trustedOrigins(config) {
     }
     if (origin) { res.set('Access-Control-Allow-Origin', origin); res.set('Access-Control-Allow-Credentials', 'true'); }
     if (req.method === 'OPTIONS') {
-      if (!origin || !['GET', 'POST'].includes(req.get('Access-Control-Request-Method'))
+      if (!origin || !methods.includes(req.get('Access-Control-Request-Method'))
         || (req.get('Access-Control-Request-Headers') || '').split(',').map((header) => header.trim().toLowerCase()).filter(Boolean)
           .some((header) => !['content-type', 'x-csrf-token'].includes(header))) return next(new ApiError(403, 'ORIGIN_REJECTED', 'This request origin is not allowed.'));
-      res.set('Access-Control-Allow-Methods', 'GET, POST');
+      res.set('Access-Control-Allow-Methods', methods.join(', '));
       res.set('Access-Control-Allow-Headers', 'Content-Type, X-CSRF-Token');
       return res.sendStatus(204);
     }

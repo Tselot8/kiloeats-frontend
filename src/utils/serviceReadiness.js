@@ -2,7 +2,7 @@
 // Only an explicitly mounted isolated test provider can use demo operations;
 // no server payload, URL, storage entry or Vite variable selects that provider.
 export const operationalServiceReady = (area, operation, isolated = false) =>
-  !(['merchant', 'admin', 'checkout'].includes(area) || operation === 'student-orders') || isolated === true;
+  (area === 'merchant' && operation === 'profile') || !(['merchant', 'admin', 'checkout'].includes(area) || operation === 'student-orders') || isolated === true;
 
 export const identityScopeKey = (identity) => JSON.stringify([identity?.status, identity?.role, identity?.user?.id,
   identity?.verification?.status, identity?.restaurantId, identity?.memberships]);

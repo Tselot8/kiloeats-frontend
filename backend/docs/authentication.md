@@ -156,7 +156,8 @@ For future cookie-authenticated mutations also compose trusted-origin and CSRF
 middleware; role checks alone are not CSRF protection.
 
 Probe routes demonstrating these checks live **only in tests**. The normal server
-has no admin/merchant/student business endpoints or public provisioning routes.
+has the Milestone 17 [owned staff profile API](restaurant-profiles.md), but no
+other business endpoints or public provisioning routes.
 
 ## Local privileged provisioning
 

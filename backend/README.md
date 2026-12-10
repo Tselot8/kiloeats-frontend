@@ -2,8 +2,9 @@
 
 Milestone 14 adds a separate, local-only Express API and PostgreSQL schema;
 Milestone 15 adds backend authentication, sessions and access checks. It is
-connected only to frontend authentication/identity in Milestone 16, with no
-business endpoints. Frontend demos and the legacy merchant
+connected to frontend authentication/identity in Milestone 16 and the
+[owned restaurant profile API](docs/restaurant-profiles.md) in Milestone 17.
+Other business endpoints remain unavailable. Frontend demos and the legacy merchant
 service remain unchanged. The empty root `server.js` and legacy JSON files are
 left intact; they are not this server.
 
@@ -78,6 +79,7 @@ On other platforms use `npm` and put the PostgreSQL binaries on `PATH`, or set
 | `npm run account:provision` | Interactive local-only admin/staff creation and explicit staff assignment; hidden password input. |
 | `npm run sessions:prune` | Remove at most 1000 expired session rows per explicit run. |
 | `npm run test:frontend` | Optional full-stack browser journeys using existing local Playwright/Edge and a disposable PostgreSQL cluster; see frontend guide. |
+| `npm run test:frontend-profile` | Optional profile selection/edit/conflict/recovery browser checks against disposable PostgreSQL. |
 | `npm run test:unit` | Configuration, HTTP error/liveness/readiness and runner safety tests; no database. |
 | `npm run test:db` | Initialize, test, stop and remove a fresh private PostgreSQL cluster. |
 | `npm test` | Unit tests followed by the real PostgreSQL integration tests. |
@@ -111,9 +113,9 @@ over 8 KiB have safe 400/413 responses. Central error handling does not return
 stack traces, SQL, request contents or connection details. Startup refuses missing
 configuration. A valid configuration with an unavailable database still starts
 HTTP: health works, readiness stays 503. No migrations run automatically at startup.
-Credentialed CORS is restricted to explicit trusted origins on `/auth`; no
+Credentialed CORS is restricted to explicit trusted origins on `/auth` and `/api`; no
 legacy-service CORS changes are added. Milestone 16's frontend development proxy
-forwards /auth with the original browser origin; see [exact frontend setup](../docs/frontend-auth.md).
+forwards both namespaces with the original browser origin; see [exact frontend setup](../docs/frontend-auth.md).
 
 ## Schema and migrations
 
@@ -124,6 +126,8 @@ filename, SHA-256 checksum and application time. SQL line endings are normalized
 before hashing so Windows checkouts do not cause false checksum mismatches.
 `003_sessions.sql` adds persistent anonymous/authenticated sessions and account-
 change revocation triggers. Existing migration files are not changed.
+`004_restaurant_profiles.sql` adds nullable business fields and a version trigger
+without changing approval/ownership/coverage; see the profile contract.
 
 - Users have one platform role (`student`, `restaurant-staff`, `admin`), a
   case-insensitively unique email, display name, `active`/`disabled` status,
@@ -187,5 +191,7 @@ and database-unavailable readiness. SQLite is not used.
 Authentication tests run in a second fresh cluster and cover transaction rollback,
 CSRF/origins, sessions, expiry/revocation, actual Node restarts, role/restaurant
 checks, provisioning and abuse limits. No public probe routes are added.
+Profile tests use a third fresh cluster and cover cross-restaurant denial,
+transactional revocation checks, version conflicts, rollback and real server restarts.
 
 See [frontend contract mapping and next milestones](docs/contracts.md).

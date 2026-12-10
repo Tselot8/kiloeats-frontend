@@ -6,9 +6,10 @@ incoming orders, and restaurant profiles. A separate student demo lets you
 browse synthetic restaurants and menus by campus and manage a persisted demo
 cart. Verified synthetic students can complete an isolated demo checkout;
 signup/login/logout and identity are connected to the local session backend.
-Live checkout and order submission remain unavailable.
+Restaurant staff can view/edit approved assigned profiles through the new backend.
+Live checkout, order submission, menu/order management and reviews remain unavailable.
 
-## Local backend and authentication (Milestones 14–16)
+## Local backend, authentication and profiles (Milestones 14–17)
 
 The separate [backend setup guide](backend/README.md) documents the new local-only
 Express/pg API, PostgreSQL migrations, synthetic disabled-account seeds, Windows
@@ -16,13 +17,15 @@ PowerShell setup and disposable PostgreSQL tests. Registration,
 login/logout, sessions and role checks are documented in the
 [authentication contract](backend/docs/authentication.md), alongside `/health`
 and `/ready`. It does not replace the legacy merchant service
-and is connected only through the dedicated authentication client. Real sessions
+and is connected through dedicated authentication and profile clients. Real sessions
 cannot enable legacy merchant requests or synthetic operational services.
 Server configuration stays in `backend/.env`, never in public `VITE_*` values.
 See the [identity/schema mapping](backend/docs/contracts.md) for
 remaining server-enforcement requirements. See [frontend authentication setup](docs/frontend-auth.md)
 for exact two-terminal commands, proxy/cookie settings, the role/readiness matrix,
 and isolated full-stack browser verification.
+The [Milestone 17 profile contract](backend/docs/restaurant-profiles.md) documents
+ownership, editable fields, conflicts, draft recovery and the profile browser command.
 
 ## Prerequisites
 
@@ -49,7 +52,7 @@ the local auth backend, identity is unavailable rather than a fabricated guest.
 
 ## Merchant API configuration
 
-Menu, orders, and profile share `VITE_API_BASE_URL`, resolved in
+Legacy menu, order and profile helpers share `VITE_API_BASE_URL`, resolved in
 `src/utils/config.js`. If unset or blank, it defaults to the existing public
 service, `https://kilo-eats-backend.onrender.com`.
 
@@ -70,8 +73,9 @@ the value baked into the build, not a runtime server setting.
 keys, or private tokens in them.** Local `.env` files are ignored by Git; only
 the placeholder example is tracked. The API must permit the frontend origin
 through CORS, including existing PATCH/DELETE requests. Vite provides no API
-proxy for that service. Authentication instead uses its separate same-origin
-`/auth` proxy and the Milestone 15 backend; changing VITE_API_BASE_URL cannot enable it.
+proxy for that service. Authentication and real profiles instead use separate
+same-origin `/auth` and `/api` proxies to the local backend; changing VITE_API_BASE_URL
+cannot enable them. Real sessions never mount the legacy components.
 
 ## Commands
 
@@ -83,7 +87,7 @@ proxy for that service. Authentication instead uses its separate same-origin
 | `npm test` | Run all isolated regression tests; no live requests or credentials. |
 | `npm run test:menu` | Run isolated menu API and validation regression tests with Node's built-in test runner. No live requests are made. |
 | `npm run test:orders` | Run isolated order parsing, transition, mutation, and read-back regression tests. No live requests are made. |
-| `npm run test:profile` | Run isolated profile parsing, validation, save, and read-back regression tests. No live requests are made. |
+| `npm run test:profile` | Run legacy fixture tests plus new profile client, selection, draft, conflict, uncertainty and identity-race tests. No live requests are made. |
 | `npm run test:auth` | Run isolated auth validation, payload, availability, and adapter-failure tests. No live requests are made. |
 | `npm run test:reliability` | Check API URL validation and distinguish HTTP, malformed, network/body-download, timeout, and empty-data outcomes. |
 | `npm run test:browsing` | Check demo campus filtering, menu lookup, availability, invalid links, isolated snapshots, and cancellation. |
@@ -105,7 +109,7 @@ routes so direct links and refreshes work.
 | `/` | Menu cards, add-food dialog, and confirmed removal. |
 | `/edit-menu` | Select and edit a menu item by ID; card links preselect it with `?item=<id>`. |
 | `/orders` | Incoming orders, preparation status, accept/ready actions, and confirmed decline/deletion. |
-| `/profile` | Restaurant details, refresh/error states, and an accessible editing dialog. |
+| `/profile` | Backend-backed assigned profiles, explicit membership selection and accessible versioned editing/recovery. |
 | `/signup` | Student registration UI with one of the four campuses; live submission unavailable. |
 | `/login` | Matching email/password login UI; live submission unavailable. |
 | `/browse?campus=<id>` | Student restaurant discovery with URL-based campus selection and explicit demo data. |
@@ -123,7 +127,8 @@ everyone, student account for students, Menu/Orders/Profile for assigned staff,
 and the admin entry for admins. Shared login uses the local session backend.
 Frontend gates prevent denied components from mounting; they do not secure the
 backend or establish restaurant ownership. Real staff/admin identities see explicit
-unavailable-service views; their operational components never mount.
+unavailable-service views for unfinished operations. Only the new staff profile
+service is enabled; legacy operational components never mount for real sessions.
 
 Client-side page navigation updates the document title and focuses the new page
 heading. Initial direct loads preserve normal keyboard entry through the skip
@@ -132,7 +137,7 @@ the router's case/trailing-slash matching.
 
 ## Backend limitations
 
-- Menu, order, and profile requests use the configurable public service above.
+- Retained legacy menu/order/profile adapters use the configurable public service above only in isolated fixtures.
   Endpoint contracts remain in `src/utils/api.js`; shared transport handles
   timeouts, cancellation, HTTP failures, and JSON syntax errors without retries.
   Interrupted JSON downloads remain network/timeout failures. The current read
@@ -140,7 +145,7 @@ the router's case/trailing-slash matching.
   `GET /orders` returning `{ orders: [...] }`, and `GET /restaurant` returning
   a flat restaurant object. These reads returned HTTP 200 during baseline
   verification; availability and data depend on that external service.
-- Menu/profile saves and order mutations make real PATCH/DELETE requests.
+- Those legacy menu/profile save helpers and order mutations can make PATCH/DELETE requests.
   Their persistence and behavior have not been verified. Do not use these
   controls against shared data without intending to change it.
 - Legacy signup referenced `http://localhost:3007/restaurant` or `/customers`
@@ -242,6 +247,12 @@ the router's case/trailing-slash matching.
   duplicate-action cases. Live checks are GET-only and never mutate orders.
 
 ## Restaurant profile contract and limitations
+
+Normal `/profile` uses [the new Milestone 17 API](backend/docs/restaurant-profiles.md):
+flat versioned PATCH, canonical read/save envelope, current server ownership and
+explicit restaurant selection. Conflicts/uncertain saves retain the draft and
+require deliberate read/review before another write. The notes below describe
+the retained **isolated legacy adapter**, not the normal-operation contract.
 
 - Read-only inspection confirmed a flat `GET /restaurant` response with `id`,
   `name`, `email`, `location`, `openingHours`, and `cuisineType`. No image field
@@ -414,7 +425,8 @@ isolated test providers retain their fully intercepted demo behavior.
 | `/account` | Login required | Allowed | Denied | Denied |
 | `/checkout` | Login required, cart preserved | Unverified: guidance; verified: service unavailable | Denied | Denied |
 | `/student/orders`, `/student/orders/:orderReference` | Login required | Service unavailable | Denied | Denied |
-| `/`, `/edit-menu`, `/orders`, `/profile` | Login required | Denied | Management unavailable; no components/requests | Denied |
+| `/profile` | Login required | Denied | New backend profile; approved membership/restaurant required | Denied |
+| `/`, `/edit-menu`, `/orders` | Login required | Denied | Management unavailable; no components/requests | Denied |
 | `/admin` (both sections) | Login required | Denied | Denied | Review harness only; live service unavailable |
 
 Loading/unknown/failed identity never opens protected components. Public

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from "react";
 
-const MenuDialog = ({ title, children, onDismiss, busy, fallbackFocusSelector = ".addFood, .back-to-menu" }) => {
+const MenuDialog = ({ title, children, onDismiss, busy, fallbackFocusSelector = ".addFood, .back-to-menu", returnFocusSelector }) => {
   const dialogRef = useRef(null);
   const titleId = useId();
 
@@ -14,10 +14,12 @@ const MenuDialog = ({ title, children, onDismiss, busy, fallbackFocusSelector = 
     return () => {
       dialog.close();
       document.body.style.overflow = previousOverflow;
-      if (opener?.isConnected) opener.focus();
+      const preferred = returnFocusSelector && document.querySelector(returnFocusSelector);
+      if (preferred && !preferred.matches(':disabled')) preferred.focus();
+      else if (opener?.isConnected) opener.focus();
       else document.querySelector(fallbackFocusSelector)?.focus();
     };
-  }, [fallbackFocusSelector]);
+  }, [fallbackFocusSelector, returnFocusSelector]);
 
   useEffect(() => {
     if (busy) dialogRef.current?.focus();
@@ -57,6 +59,7 @@ MenuDialog.propTypes = {
   onDismiss: (props) => typeof props.onDismiss !== "function" ? new Error("MenuDialog requires onDismiss.") : null,
   busy: (props) => typeof props.busy !== "boolean" ? new Error("MenuDialog requires a busy state.") : null,
   fallbackFocusSelector: (props) => props.fallbackFocusSelector != null && typeof props.fallbackFocusSelector !== "string" ? new Error("MenuDialog fallback focus selector must be a string.") : null,
+  returnFocusSelector: (props) => props.returnFocusSelector != null && typeof props.returnFocusSelector !== 'string' ? new Error('Return focus selector must be a string.') : null,
 };
 
 export default MenuDialog;

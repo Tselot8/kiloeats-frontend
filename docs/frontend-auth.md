@@ -2,7 +2,8 @@
 
 Signup, login, logout and session identity now use the Milestone 15 backend.
 Browsing/cart are still **demo data**; checkout, student orders, merchant
-management and admin review do not have live services. A real role never enables
+menu/order management and admin review do not have live services. Milestone 17
+connects [staff restaurant profiles](../backend/docs/restaurant-profiles.md). A real role never enables
 the unauthenticated legacy merchant API or any synthetic operational adapter.
 
 ## Exact local setup (PowerShell)
@@ -39,7 +40,7 @@ to an origin absent from the trusted-origin list. Keep the same hostname across
 navigation because localhost and 127.0.0.1 have different cookies.
 
 The browser requests only relative `/auth/*`, with `credentials: same-origin`.
-Vite proxies that path to **http://127.0.0.1:3001**, preserving the browser Origin.
+Vite proxies `/auth` and `/api` to **http://127.0.0.1:3001**, preserving the browser Origin.
 If the backend port differs, set the **server-only** `AUTH_PROXY_TARGET` in root
 `.env.local` to its local origin and restart Vite. Only loopback targets without
 credentials or paths are accepted. It is independent of public
@@ -47,7 +48,7 @@ credentials or paths are accepted. It is independent of public
 No database URL, password or session configuration belongs in `VITE_*` variables.
 
 Production requires an explicitly configured same-origin HTTPS reverse proxy for
-`/auth`, a matching trusted origin and Secure cookies. Vite's development proxy
+`/auth` and `/api`, a matching trusted origin and Secure cookies. Vite's development proxy
 is not shipped. `npm run preview` has no authentication proxy; SPA fallback HTML
 is correctly shown as identity unavailable, not a guest confirmation. Production
 HTTPS/browser-cookie and reverse-proxy behavior have **not been verified** here.
@@ -99,7 +100,8 @@ HTTPS/browser-cookie and reverse-proxy behavior have **not been verified** here.
 | `/account` | Students only; current server verification; submission unavailable | Synthetic verification states/submission |
 | `/checkout` | Guests log in; unverified students get guidance; verified students see service unavailable; other roles denied | Verified synthetic checkout only |
 | `/student/orders/*` | Students see service unavailable; other roles denied | Owned in-memory demo orders |
-| Merchant routes | Staff navigation is visible, but management remains unavailable before components mount | Fully intercepted merchant fixtures |
+| `/profile` | Authorized staff use the new backend; multiple memberships require explicit selection | Intercepted legacy profile fixture |
+| Menu/order merchant routes | Staff navigation is visible, but management remains unavailable before components mount | Fully intercepted merchant fixtures |
 | `/admin` | Admin navigation is visible, but review remains unavailable before components mount | In-memory synthetic review service |
 
 Frontend gates do not secure existing raw legacy endpoints. The new backend's
@@ -147,4 +149,4 @@ in-memory harnesses with no normal-route/production role switch.
 
 Remaining limits: no production HTTPS/cookie/proxy validation, no physical-device
 or screen-reader audit, per-process rate limits need production/NAT review, and
-live management/order/review services require separately authorized backend work.
+live menu/order/review services require separately authorized backend work.
