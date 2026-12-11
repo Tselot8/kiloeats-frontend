@@ -2,9 +2,9 @@
 
 Normal Menu (`/`) and Edit Menu (`/edit-menu?item=<item UUID>`) now use the
 authenticated same-origin backend. Names never identify records. Legacy whole-menu
-writes remain only for explicitly isolated, intercepted fixtures. Student discovery,
-menus and persisted carts stay on their separate labeled demo catalog; no backend
-item IDs/prices are mixed into it.
+writes remain only for explicitly isolated, intercepted fixtures. Student discovery
+and carts now use the separate [public Milestone 19 catalog](public-catalog.md).
+Isolated demo menus/carts remain separate; no backend item IDs enter synthetic checkout.
 
 ## Schema and access
 

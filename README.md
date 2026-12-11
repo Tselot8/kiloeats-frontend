@@ -2,14 +2,14 @@
 
 React 18, React Router 7, and Vite 6 frontend for KiloEats, a university food
 delivery project. The existing interface primarily manages restaurant menus,
-incoming orders, and restaurant profiles. A separate student demo lets you
-browse synthetic restaurants and menus by campus and manage a persisted demo
-cart. Verified synthetic students can complete an isolated demo checkout;
+incoming orders, and restaurant profiles. Guests and students can browse approved
+PostgreSQL restaurants/menus by campus and prepare a persisted backend-catalog
+cart. Separate isolated harnesses retain demo browsing, cart and verified synthetic checkout;
 signup/login/logout and identity are connected to the local session backend.
 Restaurant staff can view/edit approved assigned profiles and individual menu items through the new backend.
 Live checkout, order submission, incoming-order management and reviews remain unavailable.
 
-## Local backend, authentication, profiles and menus (Milestones 14–18)
+## Local backend, authentication, profiles, menus and browsing (Milestones 14–19)
 
 The separate [backend setup guide](backend/README.md) documents the new local-only
 Express/pg API, PostgreSQL migrations, synthetic disabled-account seeds, Windows
@@ -28,6 +28,8 @@ The [Milestone 17 profile contract](backend/docs/restaurant-profiles.md) documen
 ownership, editable fields, conflicts, draft recovery and the profile browser command.
 The [Milestone 18 menu contract](backend/docs/restaurant-menus.md) documents item operations,
 archival, ETB minor units, creation keys, version checks and read-only reconciliation.
+The [Milestone 19 public catalog/cart contract](backend/docs/public-catalog.md) documents
+public reads, approval/coverage visibility, cart versioning and offline recovery.
 
 ## Prerequisites
 
@@ -48,9 +50,12 @@ Open `http://127.0.0.1:5173`. Vite uses a strict port so its origin stays in the
 backend's explicit trusted-origin list. On Windows, use `npm.cmd` in place of
 `npm` if PowerShell blocks the npm script.
 
-Use `npm ci` to reproduce `package-lock.json`; no environment variables or
-separate backend startup are required to serve public demo browsing/cart. Without
-the local auth backend, identity is unavailable rather than a fabricated guest.
+Use `npm ci` to reproduce `package-lock.json`. Normal browsing/cart now require
+the separate local PostgreSQL backend and its server-only configuration. Follow
+[backend setup](backend/README.md), run `npm.cmd --prefix backend run db:migrate`
+and `npm.cmd --prefix backend start` in another terminal. Vite proxies `/auth`
+and `/api` locally. Without that backend, catalog errors are shown with no demo
+fallback, and identity is unavailable rather than a fabricated guest.
 
 ## Merchant API configuration
 
@@ -92,7 +97,7 @@ cannot enable them. Real sessions never mount the legacy components.
 | `npm run test:profile` | Run legacy fixture tests plus new profile client, selection, draft, conflict, uncertainty and identity-race tests. No live requests are made. |
 | `npm run test:auth` | Run isolated auth validation, payload, availability, and adapter-failure tests. No live requests are made. |
 | `npm run test:reliability` | Check API URL validation and distinguish HTTP, malformed, network/body-download, timeout, and empty-data outcomes. |
-| `npm run test:browsing` | Check demo campus filtering, menu lookup, availability, invalid links, isolated snapshots, and cancellation. |
+| `npm run test:browsing` | Check public read parsing/failures, backend cart versioning/reconciliation/separation, plus isolated demo browsing. |
 | `npm run test:cart` | Check quantities, integer money, replacement confirmation, restoration, catalog changes, and storage failures. |
 | `npm run test:identity` | Check identity/route rules, verification states, safe returns, student-only signup payloads, and isolated role-network behavior. |
 | `npm run test:admin` | Check synthetic review access, decisions, stale/duplicate actions, resubmission history, and restaurant-specific staff assignment. |
@@ -114,9 +119,9 @@ routes so direct links and refreshes work.
 | `/profile` | Backend-backed assigned profiles, explicit membership selection and accessible versioned editing/recovery. |
 | `/signup` | Student registration UI with one of the four campuses; live submission unavailable. |
 | `/login` | Matching email/password login UI; live submission unavailable. |
-| `/browse?campus=<id>` | Student restaurant discovery with URL-based campus selection and explicit demo data. |
-| `/restaurant/:restaurantId?campus=<id>` | Student sample menu, campus coverage, availability, and campus-preserving return link. |
-| `/cart` | Single-restaurant/campus demo cart, quantities, removals, food subtotal, and unquoted delivery fee. |
+| `/browse?campus=<id>` | Approved PostgreSQL restaurant discovery with URL-based campus selection. |
+| `/restaurant/:restaurantId?campus=<id>` | Current approved restaurant menu, configured campus coverage, availability and campus-preserving return link. |
+| `/cart` | Single-restaurant/campus backend-catalog cart, current-data rechecks, source/versioned persistence, subtotal and unquoted delivery; checkout disabled. |
 | `/checkout` | Verified-student gate; synthetic checkout/receipt in the isolated role harness, no live ordering service. |
 | `/student/orders` | Student-only in-memory demo order history; all student verification states may view their own existing orders. |
 | `/student/orders/:orderReference` | Owned demo receipt/progress and Pending-only cancellation; another student's order is unavailable. |
@@ -174,7 +179,8 @@ Normal staff menus use [the Milestone 18 contract](backend/docs/restaurant-menus
 database-generated item UUIDs, ETB integer minor units, individual writes, availability,
 versioned archival and durable creation keys. Multiple memberships require explicit
 selection. Conflicts/uncertain outcomes preserve input and require deliberate read-only
-review before another write. Student demo browsing/cart stay separate.
+review before another write. Normal student browsing/cart now use the public
+Milestone 19 catalog; isolated demo browsing/cart stay separate.
 
 The following constraints describe the retained **isolated legacy fixture adapter**,
 not the new authenticated menu service:
@@ -337,7 +343,27 @@ the Milestone 16 guide describes the current connected authentication behavior.
   behavior remain unverified. No deployment or real-device/screen-reader audit
   was performed; production hosting still needs an SPA fallback.
 
-## Student browsing demo and remaining decisions
+## Current student browsing/cart
+
+Normal `/browse` and restaurant-detail routes use [public catalog endpoints](backend/docs/public-catalog.md).
+Only approved restaurants with configured campus coverage appear; menus omit archived
+foods and clearly label unavailable items. Campus selection stays in URLs. Public
+responses contain business/menu fields only and do not require or touch sessions.
+Loading, empty, unavailable, malformed and failed reads remain distinct; there is
+no demo fallback after an API failure.
+
+The cart uses `kiloeats.cart.v2` with `source: backend` and `schemaVersion: 2`.
+Saved contents begin unvalidated and are rechecked against current approval,
+coverage, item availability and integer ETB prices. Changes are explained; temporary
+failures preserve stored items and mark totals as unvalidated snapshots. Old
+`kiloeats.demoCart.v1` data stays separate until deliberately discarded; IDs are
+never silently migrated. Only non-sensitive cart details are persisted. Real
+checkout is disabled; backend carts cannot enter demo checkout/order services.
+No delivery fee or order is created by browsing/adding food.
+
+## Isolated student browsing demo and remaining decisions
+
+The following describes the retained isolated harness, not normal production browsing:
 
 - Start at `/browse`. No campus is assumed until selected. Supported URL IDs are
   `aau-4k` (AAU 4K), `aau-5k` (AAU 5K), `aau-6k` (AAU 6K), and
@@ -358,13 +384,13 @@ the Milestone 16 guide describes the current connected authentication behavior.
 - Unsupported campuses, unknown restaurant IDs, unsupported campus/restaurant
   combinations, empty menus, and unavailable menus have separate recovery
   states. Unavailable foods stay visible and labeled and cannot be added to the
-  cart. Live checkout, order submission, authentication, maps, and geolocation
-  are not implemented. The isolated checkout simulation is described below.
+  demo cart. Live checkout, order submission, maps and geolocation remain
+  unimplemented. Normal authentication is connected separately; the isolated checkout simulation is below.
 - `tests/fixtures/browsing.html` is a separate development-only test entry for
   empty discovery, failed/deferred reads, explicit retries, and stale-result
   handling. Normal routes cannot enable its controls through query parameters
-  or storage. The production build includes the intentional browsing demo data
-  and excludes both browser test harnesses. Browser regression checks use
+  or storage. Production excludes operational browser harnesses/services.
+  Isolated browser regression checks use
   intercepted merchant GETs; no live writes or credentials are sent.
 - Agreed future product rules: the four campuses above; manually approved
   restaurants with staff-managed menus; restaurant-managed delivery and cash on
@@ -378,7 +404,7 @@ the Milestone 16 guide describes the current connected authentication behavior.
   enforcement, and cancellation/acceptance race handling. No operational pricing
   formula or new order-state API is implemented here.
 
-## Demo cart
+## Isolated demo cart
 
 - Available sample foods can be added from a campus-specific menu. `/cart`
   shows the restaurant, campus, unit prices, positive whole-number quantities,
@@ -415,8 +441,8 @@ the Milestone 16 guide describes the current connected authentication behavior.
   operations send no API requests. Headless Edge journey, keyboard/focus, and
   replacement/cancel checks passed at 360, 390, 768, and 1440px in development
   and production preview. Development checks also verified refresh, restoration
-  notices, and storage failures. Live auth, price/availability guarantees,
-  server validation, and live order creation remain unimplemented. Operational checkout still
+  notices, and storage failures. These isolated checks do not establish current
+  backend prices or live order creation. Operational checkout still
   needs agreed distance bands/fees below 100 ETB, campus drop-offs/handoff,
   fee quotation timing, and supported student authentication/order contracts.
 

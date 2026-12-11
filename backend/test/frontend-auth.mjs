@@ -14,6 +14,7 @@ import { createAuth } from '../src/auth/http.js';
 import { createApp } from '../src/app.js';
 import { createProfileRouter } from '../src/restaurants/profile.js';
 import { createMenuRouter } from '../src/restaurants/menu.js';
+import { createPublicCatalogRouter } from '../src/public/catalog.js';
 import { provisionAccount } from '../src/auth/provision.js';
 
 // FULL_STACK_AUTH_FIXTURE: this file is never imported by the application.
@@ -35,6 +36,8 @@ try {
   const staffEmail = 'synthetic.staff@example.test', adminEmail = 'synthetic.admin@example.test';
   const restaurant = '16000000-0000-4000-8000-000000000101';
   await db.query("INSERT INTO restaurants(id,name,approval_status) VALUES ($1,'Synthetic Integration Kitchen','approved')", [restaurant]);
+  await db.query("INSERT INTO restaurant_campuses(restaurant_id,campus_id) VALUES ($1,'aau-4k')", [restaurant]);
+  await db.query("INSERT INTO restaurant_menu_items(restaurant_id,name,description,price_minor) VALUES ($1,'Synthetic Authentication Shiro','Synthetic chickpea stew',18029)", [restaurant]);
   await provisionAccount(db, config, { action: 'create-staff', name: 'Synthetic Staff', email: staffEmail, password, restaurantId: restaurant });
   await provisionAccount(db, config, { action: 'create-admin', name: 'Synthetic Admin', email: adminEmail, password });
   const apiPort = await freePort(), frontPort = await freePort();
@@ -42,7 +45,7 @@ try {
   const authConfig = loadAuthConfig({ TRUSTED_ORIGINS: origin, SESSION_COOKIE_SECURE: 'false' }, 'test');
   const startApi = async () => {
     const auth = createAuth({ pool, config: authConfig });
-    api = createApp({ auth, profiles: createProfileRouter({ pool, auth, config: authConfig }), menus: createMenuRouter({ pool, auth, config: authConfig }), checkReadiness: async () => true, reportError: (message) => logs.push(message) }).listen(apiPort, '127.0.0.1');
+    api = createApp({ auth, profiles: createProfileRouter({ pool, auth, config: authConfig }), menus: createMenuRouter({ pool, auth, config: authConfig }), catalog: createPublicCatalogRouter({ pool, config: authConfig }), checkReadiness: async () => true, reportError: (message) => logs.push(message) }).listen(apiPort, '127.0.0.1');
     await once(api, 'listening');
   };
   await startApi();
@@ -91,9 +94,10 @@ try {
     await page.setViewportSize({ width, height: 900 });
     // Pick a catalog-backed restaurant link rather than inventing a fixture ID.
     await page.goto(origin + '/browse?campus=aau-4k');
-    const menuLink = page.getByRole('link', { name: /View sample menu/ }).first();
+    const menuLink = page.getByRole('link', { name: /View menu/ }).first();
     await menuLink.click();
     await page.getByRole('button', { name: /Add to cart:/ }).first().click();
+    await visible(page.getByText('No order was placed.', { exact: false }));
     await visible(page.getByRole('link', { name: /Cart \(\d+\)/ }));
     const quantityBefore = await page.getByRole('link', { name: /Cart \(\d+\)/ }).textContent();
     await signup(width);

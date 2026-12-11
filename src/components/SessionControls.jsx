@@ -21,7 +21,7 @@ const SessionControls = () => {
     pending.current = true; setLeaving(true); setMessage('');
     try {
       const result = await authenticate('logout');
-      if (result.state === 'success') { setMessage('Signed out. Your demo cart is preserved.'); navigate('/browse', { replace: true }); }
+      if (result.state === 'success') { setMessage(isolated ? 'Signed out. Your demo cart is preserved.' : 'Signed out. Your cart is preserved.'); navigate('/browse', { replace: true }); }
       else setMessage(result.uncertain ? 'Logout could not be confirmed. Check your current session; the request was not repeated.' : 'Logout failed. Check your current session before trying again.');
     } finally { pending.current = false; setLeaving(false); }
   };

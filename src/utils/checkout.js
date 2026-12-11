@@ -16,7 +16,7 @@ const requireAccess = (identity, service) => {
 };
 
 export const checkoutCartKey = (cart) => {
-  if (!cart || !text(cart.restaurantId) || !text(cart.campusId) || !Array.isArray(cart.items) || !cart.items.length
+  if (!cart || cart.source === 'backend' || cart.schemaVersion !== undefined || !text(cart.restaurantId) || !text(cart.campusId) || !Array.isArray(cart.items) || !cart.items.length
     || cart.items.some((item) => !item || !text(item.itemId) || typeof item.quantity !== 'number') || new Set(cart.items.map((item) => item.itemId)).size !== cart.items.length) {
     throw failure('CART', 'Review a non-empty demo cart before checkout.');
   }

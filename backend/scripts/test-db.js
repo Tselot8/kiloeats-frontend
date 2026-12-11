@@ -2,7 +2,7 @@ import process from 'node:process';
 import { spawnSync } from 'node:child_process';
 import { createDisposablePostgres } from './disposable-postgres.js';
 
-for (const file of ['test/database.test.js', 'test/auth-database.test.js', 'test/profile-database.test.js', 'test/menu-database.test.js']) {
+for (const file of ['test/database.test.js', 'test/auth-database.test.js', 'test/profile-database.test.js', 'test/menu-database.test.js', 'test/catalog-database.test.js']) {
   let cluster;
   try {
     cluster = await createDisposablePostgres();

@@ -7,7 +7,7 @@ import { StudentDemoNotice } from './StudentBrowsingShared.jsx';
 import FoodImage from './FoodImage.jsx';
 
 const CartLine = ({ item, onRemove }) => {
-  const { cart, setQuantity } = useCart();
+  const { cart, setQuantity, busy } = useCart();
   const [draft, setDraft] = useState(String(item.quantity));
   const [error, setError] = useState('');
   const inputRef = useRef(null);
@@ -30,11 +30,11 @@ const CartLine = ({ item, onRemove }) => {
         <form className="cart-quantity-form" onSubmit={submit} noValidate>
           <div><label htmlFor={`${id}-quantity`}>Quantity</label><input ref={inputRef} id={`${id}-quantity`} name="quantity" type="number" min="1" step="1" inputMode="numeric" required value={draft} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined}
             onChange={(event) => { setDraft(event.target.value); setError(''); }} /></div>
-          <button className="button-secondary" type="submit" aria-label={`Update quantity for ${item.name}`}>Update quantity</button>
+          <button className="button-secondary" type="submit" disabled={busy} aria-label={`Update quantity for ${item.name}`}>Update quantity</button>
           {error && <p className="error-text" id={`${id}-error`} role="alert">{error}</p>}
         </form>
       </div>
-      <div className="cart-line-end"><p><span>Line total</span><strong>{formatETB(item.unitPriceMinor * item.quantity)}</strong></p><button className="button-secondary" type="button" aria-label={`Remove ${item.name} from cart`} onClick={() => onRemove(item.itemId)}>Remove</button></div>
+      <div className="cart-line-end"><p><span>Line total</span><strong>{formatETB(item.unitPriceMinor * item.quantity)}</strong></p><button className="button-secondary" type="button" disabled={busy} aria-label={`Remove ${item.name} from cart`} onClick={() => onRemove(item.itemId)}>Remove</button></div>
     </article>
   );
 };
@@ -45,24 +45,27 @@ CartLine.propTypes = {
 };
 
 const CartPage = () => {
-  const { cart, context, totals, remove, requestClear, recheck } = useCart();
+  const { cart, context, totals, remove, requestClear, recheck, source, busy, validated, legacyPresent, requestLegacyClear } = useCart();
+  const demo = source === 'demo';
   const [params] = useSearchParams();
   const headingRef = useRef(null);
   useEffect(() => { recheck(); }, [recheck]);
   const campusId = cart?.campusId || context?.campusId || params.get('campus');
   return (
     <section className="student-page cart-page" aria-labelledby="cart-title">
-      <div className="student-menu-page-heading"><h2 ref={headingRef} id="cart-title" tabIndex={-1}>Your demo cart</h2><Link className="button-link button-secondary" to={browsePath(campusId)}>Browse restaurants</Link></div>
+      <div className="student-menu-page-heading"><h2 ref={headingRef} id="cart-title" tabIndex={-1}>{demo ? 'Your demo cart' : 'Your cart'}</h2><Link className="button-link button-secondary" to={browsePath(campusId)}>Browse restaurants</Link></div>
       <StudentDemoNotice />
-      {!cart ? <div className="menu-state cart-empty"><h3>Your cart is empty</h3><p>Explore a sample menu and add available food to get started.</p><div className="container1">
-        {context?.restaurantId && <Link className="button-link" to={restaurantPath(context.restaurantId, campusId)}>Return to sample menu</Link>}
+      {!demo && legacyPresent && <section className="menu-feedback" aria-labelledby="legacy-cart-title"><h3 id="legacy-cart-title">Saved demo cart kept separate</h3><p>An earlier demo cart is still saved. Its IDs and prices have not been migrated into the backend catalog. You can prepare a new cart without changing it, or discard it deliberately.</p><button type="button" className="button-secondary" disabled={busy} onClick={requestLegacyClear}>Discard old demo cart</button></section>}
+      {!demo && cart && <div className="menu-state" role="status"><h3>{busy ? 'Checking current menu' : validated ? 'Cart checked against the current menu' : 'Cart not validated'}</h3><p>{validated ? 'These food prices were confirmed by the latest successful read. No order has been placed.' : 'Saved items and amounts are kept, but current prices, restaurant approval, campus coverage and availability are unconfirmed. These amounts are a saved snapshot.'}</p><button type="button" className="button-secondary" disabled={busy} onClick={recheck}>Recheck cart</button></div>}
+      {!cart ? <div className="menu-state cart-empty"><h3>Your cart is empty</h3><p>{demo ? 'Explore a sample menu and add available food to get started.' : 'Explore a current menu and add available food to prepare a cart. Checkout is unavailable.'}</p><div className="container1">
+        {context?.restaurantId && <Link className="button-link" to={restaurantPath(context.restaurantId, campusId)}>{demo ? 'Return to sample menu' : 'Return to menu'}</Link>}
         <Link className="button-link button-secondary" to={browsePath(campusId)}>{findCampus(campusId) ? `Browse ${findCampus(campusId).name}` : 'Choose a campus'}</Link>
       </div></div> : <>
         <div className="cart-restaurant"><div><p className="auth-eyebrow">One restaurant · One campus</p><h3>{cart.restaurantName}</h3><p>{findCampus(cart.campusId).name}</p></div><Link className="button-link button-secondary" to={restaurantPath(cart.restaurantId, cart.campusId)}>Continue with this menu</Link></div>
         <div className="cart-layout"><section aria-labelledby="cart-items-title"><div className="student-results-heading"><h3 id="cart-items-title">Food items</h3><p>{totals.quantity} item(s)</p></div><div className="cart-lines">{cart.items.map((item) => <CartLine key={item.itemId} item={item} onRemove={(id) => { remove(id); headingRef.current?.focus(); }} />)}</div>
-          <button className="button-secondary cart-clear" onClick={requestClear}>Clear cart</button>
+          <button className="button-secondary cart-clear" disabled={busy} onClick={requestClear}>Clear cart</button>
         </section>
-        <aside className="cart-summary" aria-labelledby="cart-summary-title"><h3 id="cart-summary-title">Food summary</h3><dl><div><dt>Food subtotal</dt><dd>{formatETB(totals.subtotalMinor)}</dd></div><div><dt>Delivery fee</dt><dd>Not yet quoted</dd></div></dl><p>Delivery is distance-priced and restaurant-managed. The fee must be strictly below 100 ETB; the exact fee is not defined yet.</p><p className="cart-subtotal-note">The food subtotal excludes delivery and is not a final payable total.</p><Link className="button-link cart-checkout-action" to="/checkout">Review demo checkout</Link><p className="cart-checkout-note">Verified synthetic students can use checkout in the isolated harness. Live checkout remains unavailable.</p></aside></div>
+        <aside className="cart-summary" aria-labelledby="cart-summary-title"><h3 id="cart-summary-title">Food summary</h3><dl><div><dt>Food subtotal{!demo && !validated ? ' (unvalidated snapshot)' : ''}</dt><dd>{formatETB(totals.subtotalMinor)}</dd></div><div><dt>Delivery fee</dt><dd>Not yet quoted</dd></div></dl><p>Delivery is distance-priced and restaurant-managed. The fee must be strictly below 100 ETB; the exact fee is not defined yet.</p><p className="cart-subtotal-note">The food subtotal excludes delivery and is not a final payable total.</p>{demo ? <><Link className="button-link cart-checkout-action" to="/checkout">Review demo checkout</Link><p className="cart-checkout-note">Verified synthetic students can use checkout in the isolated harness. Live checkout remains unavailable.</p></> : <><button type="button" className="cart-checkout-action" disabled>Checkout unavailable</button><p className="cart-checkout-note">This cart uses the backend catalog. Real checkout and order creation are not implemented; it cannot enter synthetic checkout.</p></>}</aside></div>
       </>}
     </section>
   );

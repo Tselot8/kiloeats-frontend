@@ -131,7 +131,7 @@ const AuthScreen = ({ mode, service }) => {
           <p className="auth-pending" role="status">{submitting ? "Submitting your request. Please wait." : ""}</p>
         </form>
         <p className="auth-role-explanation">{signup ? 'Restaurant onboarding and admin access are arranged by the platform. Public student signup cannot provision those roles.' : 'Your server-confirmed identity determines your destination and access. Restaurant and admin roles cannot be selected in this form.'}</p>
-        {!signup && params.has('returnTo') && <p className="auth-role-explanation">A safe internal return page is remembered. Your demo cart remains in this browser. <Link to={requested.startsWith('/cart') || requested.startsWith('/browse') || requested.startsWith('/restaurant/') ? requested : '/browse'}>Continue public browsing</Link></p>}
+        {!signup && params.has('returnTo') && <p className="auth-role-explanation">A safe internal return page is remembered. Your cart remains in this browser. <Link to={requested.startsWith('/cart') || requested.startsWith('/browse') || requested.startsWith('/restaurant/') ? requested : '/browse'}>Continue public browsing</Link></p>}
         <p className="auth-switch">{signup ? "Already have an account? " : "New to KiloEats? "}<Link to={`${signup ? '/login' : '/signup'}${params.has('returnTo') ? `?returnTo=${encodeURIComponent(requested)}` : ''}`}>{signup ? "Log in" : "Student signup"}</Link></p>
         </>}
       </div>

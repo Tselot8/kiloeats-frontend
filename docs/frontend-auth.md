@@ -1,7 +1,8 @@
 # Frontend authentication integration (Milestone 16)
 
 Signup, login, logout and session identity now use the Milestone 15 backend.
-Browsing/cart are still **demo data**; checkout, student orders, merchant
+Browsing/cart now use the [public PostgreSQL catalog](../backend/docs/public-catalog.md);
+checkout, student orders, merchant
 incoming-order management and admin review do not have live services. Milestones 17 and 18
 connect [staff profiles](../backend/docs/restaurant-profiles.md) and
 [individual menu items](../backend/docs/restaurant-menus.md). A real role never enables
@@ -97,7 +98,7 @@ HTTPS/browser-cookie and reverse-proxy behavior have **not been verified** here.
 
 | Area | Real session behavior | Isolated harness |
 | --- | --- | --- |
-| Browse/menu/cart | Public, explicitly demo catalog/cart | Same demo behavior |
+| Browse/menu/cart | Public PostgreSQL catalog, approved campus coverage and source/versioned cart; checkout disabled | Separate demo catalog and demo cart only |
 | `/account` | Students only; current server verification; submission unavailable | Synthetic verification states/submission |
 | `/checkout` | Guests log in; unverified students get guidance; verified students see service unavailable; other roles denied | Verified synthetic checkout only |
 | `/student/orders/*` | Students see service unavailable; other roles denied | Owned in-memory demo orders |
@@ -107,8 +108,9 @@ HTTPS/browser-cookie and reverse-proxy behavior have **not been verified** here.
 | `/admin` | Admin navigation is visible, but review remains unavailable before components mount | In-memory synthetic review service |
 
 Frontend gates do not secure existing raw legacy endpoints. The new backend's
-server checks apply to its own session/access boundary; business endpoints and
-transactional ownership enforcement are still future work. No Render requests
+server checks enforce transactional ownership for profiles and menus. Public
+catalog reads expose approved covered businesses only. Other business endpoints
+remain unavailable. No Render requests
 are needed or sent by real sessions. No real verification upload/review endpoint,
 email verification, enrollment guarantee, order submission or payment is introduced.
 

@@ -22,6 +22,8 @@ const snapshot = async (value, signal) => {
 };
 
 export const createDemoBrowsingService = (catalog = DEMO_RESTAURANTS) => ({
+  source: 'demo',
+  async listCampuses({ signal } = {}) { return snapshot(CAMPUSES, signal); },
   async listRestaurants(campusId, { signal } = {}) {
     if (!findCampus(campusId)) throw new Error('Choose a supported campus to browse restaurants.');
     return snapshot(catalog.filter((restaurant) => restaurant.campusIds.includes(campusId)).map(summary), signal);

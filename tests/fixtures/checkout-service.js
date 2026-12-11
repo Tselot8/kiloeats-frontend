@@ -29,6 +29,7 @@ export const createDemoCheckoutService = ({ now = Date.now, before = async () =>
       return structuredClone(dropoffs.filter((entry) => entry.campusId === campusId));
     },
     async quote({ identity, cart, dropoffId }) {
+      checkoutCartKey(cart); // Reject backend-source carts before fixture work.
       guard(identity); record('quote');
       const override = await before('quote');
       if (override !== undefined) return override;
@@ -44,6 +45,7 @@ export const createDemoCheckoutService = ({ now = Date.now, before = async () =>
       return override !== undefined ? override : structuredClone(catalog);
     },
     submit({ identity, operationId, cart, quoteId, delivery }) {
+      checkoutCartKey(cart); // No backend cart can enter the synthetic order collection.
       guard(identity); record('submit', operationId);
       if (typeof operationId !== 'string' || !operationId.trim()) return Promise.resolve({ outcome: 'rejected' });
       const binding = JSON.stringify([identity.user.id, cart, quoteId, delivery]);

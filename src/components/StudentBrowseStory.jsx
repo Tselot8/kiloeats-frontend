@@ -1,4 +1,5 @@
 import ethiopianPlatter from '../images/ethiopian/ethiopian-platter-photo.jpg';
+import { useIdentity } from '../context/IdentityContext.js';
 
 // Decorative food motifs from the supplied reference, never category controls.
 const foodMotifs = [
@@ -8,7 +9,9 @@ const foodMotifs = [
   { label: 'Food to share', paths: <><path d="M32 9a23 23 0 1 1-15 40l15-17z" fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round" /><path d="m39 14-6 18 18 12M33 32l-9 21M33 32l20-7M33 32l10 21M33 32l1-21" fill="none" stroke="currentColor" strokeWidth="2.5" /><circle cx="42" cy="24" r="2.5" /><circle cx="43" cy="44" r="2.5" /><circle cx="27" cy="45" r="2" /><circle cx="45" cy="34" r="2" /><path d="m23 8-3 2m-6 6-2 3m-3 8v3m1 7 1 3m-1 7 3 2" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></> },
 ];
 
-const StudentBrowseStory = () => (
+const StudentBrowseStory = () => {
+  const { isolated } = useIdentity();
+  return (
   <div className="campus-food-story">
     <section className="campus-food-band" aria-labelledby="campus-food-band-title">
       <ul className="campus-food-motifs">
@@ -18,7 +21,7 @@ const StudentBrowseStory = () => (
         </li>)}
       </ul>
       <h3 id="campus-food-band-title">A Simple Way To Explore<br />Ethiopian Food</h3>
-      <p>From shiro and injera to a plate of firfir, find inspiration for your next campus meal. Explore sample menus for AAU 4K, AAU 5K, AAU 6K and Yared Music School.</p>
+      <p>From shiro and injera to a plate of firfir, find inspiration for your next campus meal. {isolated ? 'Explore sample menus' : 'Browse the current catalog'} for AAU 4K, AAU 5K, AAU 6K and Yared Music School.</p>
     </section>
     <section className="campus-food-feature" aria-labelledby="campus-food-feature-title">
       <figure className="campus-food-visual">
@@ -27,13 +30,14 @@ const StudentBrowseStory = () => (
       </figure>
       <div className="campus-food-copy">
         <h3 id="campus-food-feature-title">Ethiopian <span>Food,</span><br />For Your<br /><span>Campus</span></h3>
-        <p><strong>Sample restaurants and menus.</strong> These are synthetic examples, not real partners. Live ordering and delivery are not available.</p>
+        <p>{isolated ? <><strong>Sample restaurants and menus.</strong> These are synthetic examples, not real partners. Live ordering and delivery are not available.</> : <><strong>Current campus menus.</strong> Only approved restaurants with configured coverage appear. Adding food to a cart does not place an order; checkout and delivery are unavailable.</>}</p>
         <p>Planned delivery is restaurant-managed, with cash on delivery in ETB. Distance-based fees will be strictly below 100 ETB; exact fees are not set.</p>
-        <p>Food photographs are illustrative examples, not photos of real restaurant partners.</p>
+        <p>{isolated ? 'Food photographs are illustrative examples, not photos of real restaurant partners.' : 'The editorial food photographs are illustrative. Item photos use the references supplied with each menu.'}</p>
         <a className="button-link" href="/food-photo-credits.html">About this photo</a>
       </div>
     </section>
   </div>
-);
+  );
+};
 
 export default StudentBrowseStory;

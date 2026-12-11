@@ -5,7 +5,8 @@ Milestone 15 adds backend authentication, sessions and access checks. It is
 connected to frontend authentication/identity in Milestone 16 and the
 [owned restaurant profile API](docs/restaurant-profiles.md) in Milestone 17.
 Milestone 18 adds [owned menu items](docs/restaurant-menus.md), durable creation receipts
-and versioned archival. Other business endpoints remain unavailable. Frontend demos and the legacy merchant
+and versioned archival. Milestone 19 adds [public campus/restaurant/menu reads](docs/public-catalog.md),
+with approved coverage and a separately versioned frontend cart. Other business endpoints remain unavailable. Frontend demos and the legacy merchant
 service remain unchanged. The empty root `server.js` and legacy JSON files are
 left intact; they are not this server.
 
@@ -200,5 +201,9 @@ Menu tests use a fourth fresh cluster: ownership/CSRF, same-name independence,
 concurrent idempotent creation, receipt mismatch/reconciliation, archival, stale
 updates, revocation races, rollback and persistence across actual Node restarts.
 See the [menu contract](docs/restaurant-menus.md) for `test:frontend-menu` and payloads.
+Public catalog tests use a fifth fresh cluster to verify approval, all four campuses,
+coverage, archival/availability, unknown resources, field whitelists, session-free
+reads and authenticated staff updates appearing on public reads. See
+[public catalog/cart setup](docs/public-catalog.md) for `test:frontend-browsing`.
 
 See [frontend contract mapping and next milestones](docs/contracts.md).
