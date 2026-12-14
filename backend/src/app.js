@@ -1,7 +1,7 @@
 import express from 'express';
 import { ApiError } from './auth/errors.js';
 
-export function createApp({ checkReadiness, reportError = () => {}, auth = null, profiles = null, menus = null, catalog = null }) {
+export function createApp({ checkReadiness, reportError = () => {}, auth = null, profiles = null, menus = null, catalog = null, adminRestaurants = null }) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', false);
@@ -17,6 +17,7 @@ export function createApp({ checkReadiness, reportError = () => {}, auth = null,
   });
   if (auth) app.use('/auth', auth.router);
   if (catalog) app.use('/api/public', catalog);
+  if (adminRestaurants) app.use('/api/admin', adminRestaurants);
   if (menus) app.use('/api', menus);
   if (profiles) app.use('/api', profiles);
   app.use((_req, res) => res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found.' } }));

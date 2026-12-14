@@ -3,7 +3,9 @@
 Signup, login, logout and session identity now use the Milestone 15 backend.
 Browsing/cart now use the [public PostgreSQL catalog](../backend/docs/public-catalog.md);
 checkout, student orders, merchant
-incoming-order management and admin review do not have live services. Milestones 17 and 18
+incoming-order management and student reviews do not have live services. Milestone 20
+connects [restaurant review and staff assignment/revocation](../backend/docs/admin-restaurant-access.md).
+Milestones 17 and 18
 connect [staff profiles](../backend/docs/restaurant-profiles.md) and
 [individual menu items](../backend/docs/restaurant-menus.md). A real role never enables
 the unauthenticated legacy merchant API or any synthetic operational adapter.
@@ -105,7 +107,8 @@ HTTPS/browser-cookie and reverse-proxy behavior have **not been verified** here.
 | `/profile` | Authorized staff use the new backend; multiple memberships require explicit selection | Intercepted legacy profile fixture |
 | `/`, `/edit-menu` | Authorized staff manage individual backend items; explicit selection, versions and creation recovery | Intercepted legacy whole-menu fixtures |
 | `/orders` | Management remains unavailable before components mount | Fully intercepted merchant fixtures |
-| `/admin` | Admin navigation is visible, but review remains unavailable before components mount | In-memory synthetic review service |
+| `/admin?section=restaurants` | Current admins review existing restaurant records and explicitly assign/revoke staff; versioned durable audit | Separate in-memory synthetic restaurant/access reviews |
+| `/admin`, `/admin?section=students` | Student verification reviews explicitly unavailable | In-memory synthetic student review service |
 
 Frontend gates do not secure existing raw legacy endpoints. The new backend's
 server checks enforce transactional ownership for profiles and menus. Public

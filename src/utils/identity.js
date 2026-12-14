@@ -71,6 +71,7 @@ export const safeReturnPath = (value) => {
     const query = new URLSearchParams();
     if ((path === '/browse' || path === '/cart' || path.startsWith('/restaurant/')) && findCampus(url.searchParams.get('campus'))) query.set('campus', url.searchParams.get('campus'));
     if (path === '/edit-menu' && /^[a-zA-Z0-9_-]{1,100}$/.test(url.searchParams.get('item') || '')) query.set('item', url.searchParams.get('item'));
+    if (path === '/admin' && ['students','restaurants'].includes(url.searchParams.get('section'))) query.set('section', url.searchParams.get('section'));
     return path + (query.size ? `?${query}` : '');
   } catch { return '/browse'; }
 };

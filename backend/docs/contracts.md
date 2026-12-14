@@ -9,6 +9,8 @@ the [owned profile API](restaurant-profiles.md); Milestone 18 adds
 restaurant selection and transactional membership checks.
 Milestone 19 connects [public approved campus catalog reads](public-catalog.md)
 and source/versioned cart reconciliation, independently of authenticated identity.
+Milestone 20 connects [admin restaurant review and membership changes](admin-restaurant-access.md)
+with current permissions, independent versions and transactional append-only audit.
 
 | Existing boundary | Foundation / future server responsibility |
 | --- | --- |
@@ -19,7 +21,7 @@ and source/versioned cart reconciliation, independently of authenticated identit
 | Student `verification.status` | Independent `student_profiles.verification_status`: not-submitted / pending / verified / rejected. `users.email_verified_at` records a different fact. |
 | Student rejection reason / resubmission history | Not stored yet. Later review/evidence schema must record attempts/decisions and appropriate visibility after policy agreement. |
 | Restaurant staff `restaurantId` | Server identity supplies this only for exactly one approved membership/restaurant. Profile and Menu provide explicit selection for multiple memberships. Every profile/menu request checks current DB membership, session and restaurant approval. Incoming orders remain unavailable. |
-| Admin | Active, locally provisioned `users.role = 'admin'` with a server role check. No public role selection, admin seed, bootstrap password or review API. |
+| Admin | Active locally provisioned role, checked again in every restaurant-access transaction. Pending-only restaurant decisions and explicit membership changes are versioned/audited. No public role selection, admin seed, bootstrap password or student-review API. |
 | Campus service coverage | `restaurant_campuses` joins restaurants to agreed campuses. Public reads now require both approval and coverage and exclude archived foods; unavailable items remain labeled. |
 | Verified demo checkout | Still an isolated in-memory simulation. Real order eligibility needs server session, active student, enrollment verification and authoritative catalog/quote checks. No order/payment tables are added here. |
 
@@ -46,9 +48,9 @@ frontend fixtures and from the remote service.
    controls, audited production provisioning and business-endpoint authorization
    are still separate work. Signup fields and validation now match the narrower
    backend contract; Milestones 17 and 18 enable owned restaurant profiles and menus.
-2. Verification and access review: persistent review attempts/decisions, private
-   evidence storage/access, rejection/resubmission, restaurant approval and
-   restaurant-specific staff assignment. Set accepted evidence, enrollment checks,
+2. Student verification review: persistent attempts/decisions, private
+   evidence storage/access and rejection/resubmission. Restaurant decisions and
+   staff membership administration are implemented separately in Milestone 20. Set accepted evidence, enrollment checks,
    email-domain policy if any, retention/deletion, appeals and review expiry
    before implementing them. Email ownership alone is not enrollment.
 3. Owned incoming-order management and public catalog growth with

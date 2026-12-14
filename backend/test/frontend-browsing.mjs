@@ -15,6 +15,7 @@ import { createApp } from '../src/app.js';
 import { createProfileRouter } from '../src/restaurants/profile.js';
 import { createMenuRouter } from '../src/restaurants/menu.js';
 import { createPublicCatalogRouter } from '../src/public/catalog.js';
+import { createAdminRestaurantRouter } from '../src/admin/restaurants.js';
 import { provisionAccount } from '../src/auth/provision.js';
 
 // PUBLIC_CATALOG_BROWSER_FIXTURE: synthetic data/controls never imported by app.
@@ -37,7 +38,7 @@ try {
   const shiro = items.find(item => item.name === 'Synthetic Shiro').id;
   await provisionAccount(db, config, { action: 'create-staff', name: 'Synthetic Catalog Staff', email: 'catalog.browser.staff@example.test', password, restaurantId: a });
   const authConfig = loadAuthConfig({ TRUSTED_ORIGINS: origin, SESSION_COOKIE_SECURE: 'false' }, 'test'), auth = createAuth({ pool, config: authConfig });
-  api = createApp({ auth, profiles: createProfileRouter({ pool, auth, config: authConfig }), menus: createMenuRouter({ pool, auth, config: authConfig }), catalog: createPublicCatalogRouter({ pool, config: authConfig }), checkReadiness: async () => true }).listen(apiPort,'127.0.0.1');await once(api,'listening');
+  api = createApp({ auth, profiles: createProfileRouter({ pool, auth, config: authConfig }), menus: createMenuRouter({ pool, auth, config: authConfig }), catalog: createPublicCatalogRouter({ pool, config: authConfig }), adminRestaurants: createAdminRestaurantRouter({ pool, auth, config: authConfig }), checkReadiness: async () => true }).listen(apiPort,'127.0.0.1');await once(api,'listening');
   vite = await createServer({ root:fileURLToPath(new URL('../../',import.meta.url)),logLevel:'silent',server:{host:'127.0.0.1',port:frontPort,strictPort:true,
     proxy:{'^/auth(?:/|$)':{target:`http://127.0.0.1:${apiPort}`,changeOrigin:false},'^/api(?:/|$)':{target:`http://127.0.0.1:${apiPort}`,changeOrigin:false}}} });await vite.listen();
   browser = await chromium.launch({channel:'msedge',headless:true});
@@ -62,7 +63,9 @@ try {
   const backendKey='kiloeats.cart.v2',legacyKey='kiloeats.demoCart.v1';
   for(const width of [360,390,768,1440]){
     await page.setViewportSize({width,height:900});await page.goto(origin+'/browse?campus=aau-4k');await visible(page.getByRole('heading',{name:'Synthetic Campus Kitchen',exact:true}));
-    assert.equal(await page.getByRole('heading',{name:'Hidden Pending Kitchen',exact:true}).count(),0);assert.equal(await page.getByLabel('Your campus',{exact:true}).locator('option').count(),5);
+    assert.equal(await page.getByRole('heading',{name:'Hidden Pending Kitchen',exact:true}).count(),0);
+    await page.waitForFunction(()=>document.querySelector('select[name="campus"]')?.disabled===false);
+    assert.equal(await page.getByLabel('Your campus',{exact:true}).locator('option').count(),5);
     await overflow(`browse-${width}`);if([360,1440].includes(width))await shot(`browse-${width}`);
     await page.getByRole('link',{name:'View menu for Synthetic Campus Kitchen',exact:true}).click();await visible(page.getByRole('heading',{name:'Menu for AAU 4K',exact:true}));
     assert.equal(await page.getByRole('button',{name:'Add to cart: Synthetic Tibs',exact:true}).count(),0);assert.equal(await page.getByRole('heading',{name:'Archived Firfir',exact:true}).count(),0);

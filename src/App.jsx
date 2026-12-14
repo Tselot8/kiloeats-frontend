@@ -22,6 +22,7 @@ import IdentityProvider from "./context/IdentityProvider.jsx";
 import AccessGate from "./components/AccessGate.jsx";
 import StudentAccountPage from "./components/StudentAccountPage.jsx";
 import AdminPage from "./components/AdminPage.jsx";
+import AdminRoute from "./components/AdminRoute.jsx";
 import CheckoutProvider from "./context/CheckoutProvider.jsx";
 import CheckoutPage from "./components/CheckoutPage.jsx";
 import StudentOrdersPage from "./components/StudentOrdersPage.jsx";
@@ -44,7 +45,7 @@ export const AppWorkspace = ({ AdminWorkspace = AdminPage, checkoutService = CHE
           <Route path="/orders" element={<AccessGate area="merchant"><OrdersPage /></AccessGate>} />
           <Route path="/profile" element={<RestaurantProfileRoute />} />
           <Route path="/account" element={<AccessGate area="student"><StudentAccountPage /></AccessGate>} />
-          <Route path="/admin" element={<AccessGate area="admin"><AdminWorkspace /></AccessGate>} />
+          <Route path="/admin" element={<AdminRoute Workspace={AdminWorkspace} />} />
           <Route path="/browse" element={<StudentBrowsePage />} />
           <Route path="/cart" element={<CartPage />} />
           <Route path="/checkout" element={<AccessGate area="checkout"><CheckoutPage /></AccessGate>} />

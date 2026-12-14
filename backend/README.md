@@ -6,7 +6,9 @@ connected to frontend authentication/identity in Milestone 16 and the
 [owned restaurant profile API](docs/restaurant-profiles.md) in Milestone 17.
 Milestone 18 adds [owned menu items](docs/restaurant-menus.md), durable creation receipts
 and versioned archival. Milestone 19 adds [public campus/restaurant/menu reads](docs/public-catalog.md),
-with approved coverage and a separately versioned frontend cart. Other business endpoints remain unavailable. Frontend demos and the legacy merchant
+with approved coverage and a separately versioned frontend cart. Milestone 20 adds
+[admin restaurant decisions and staff access](docs/admin-restaurant-access.md), with
+version checks and atomic append-only audit. Other business endpoints remain unavailable. Frontend demos and the legacy merchant
 service remain unchanged. The empty root `server.js` and legacy JSON files are
 left intact; they are not this server.
 
@@ -205,5 +207,10 @@ Public catalog tests use a fifth fresh cluster to verify approval, all four camp
 coverage, archival/availability, unknown resources, field whitelists, session-free
 reads and authenticated staff updates appearing on public reads. See
 [public catalog/cart setup](docs/public-catalog.md) for `test:frontend-browsing`.
+Admin access tests use a sixth fresh cluster: current admin/CSRF checks, applicant
+self-review, eligible existing staff, concurrent decisions, revocation, audit rollback
+and immutability, local provisioning and actual backend restart persistence. Apply
+`006_admin_restaurant_access.sql` before starting; existing migrations are unchanged.
+See [admin setup/contracts](docs/admin-restaurant-access.md) for `test:frontend-admin`.
 
 See [frontend contract mapping and next milestones](docs/contracts.md).

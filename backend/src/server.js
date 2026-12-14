@@ -8,6 +8,7 @@ import { createAuth } from './auth/http.js';
 import { createProfileRouter } from './restaurants/profile.js';
 import { createMenuRouter } from './restaurants/menu.js';
 import { createPublicCatalogRouter } from './public/catalog.js';
+import { createAdminRestaurantRouter } from './admin/restaurants.js';
 
 try {
   const config = loadConfig();
@@ -17,7 +18,8 @@ try {
   const profiles = createProfileRouter({ pool, auth, config: authConfig });
   const menus = createMenuRouter({ pool, auth, config: authConfig });
   const catalog = createPublicCatalogRouter({ pool, config: authConfig });
-  const app = createApp({ auth, profiles, menus, catalog, checkReadiness: () => databaseReady(pool), reportError: (message) => console.error(message) });
+  const adminRestaurants = createAdminRestaurantRouter({ pool, auth, config: authConfig });
+  const app = createApp({ auth, profiles, menus, catalog, adminRestaurants, checkReadiness: () => databaseReady(pool), reportError: (message) => console.error(message) });
   const server = app.listen(config.port, config.host, () => console.log(`KiloEats API listening on http://${config.host}:${config.port}`));
   server.on('error', () => { console.error('Unable to start HTTP server.'); process.exitCode = 1; void pool.end(); });
   let stopping = false;
