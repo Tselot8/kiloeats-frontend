@@ -1,7 +1,7 @@
 import express from 'express';
 import { ApiError } from './auth/errors.js';
 
-export function createApp({ checkReadiness, reportError = () => {}, auth = null, profiles = null, menus = null, catalog = null, adminRestaurants = null }) {
+export function createApp({ checkReadiness, reportError = () => {}, auth = null, profiles = null, menus = null, catalog = null, adminRestaurants = null, verification = null }) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', false);
@@ -16,6 +16,7 @@ export function createApp({ checkReadiness, reportError = () => {}, auth = null,
     } catch { res.status(503).json({ status: 'unavailable' }); }
   });
   if (auth) app.use('/auth', auth.router);
+  if (verification) app.use('/api', verification);
   if (catalog) app.use('/api/public', catalog);
   if (adminRestaurants) app.use('/api/admin', adminRestaurants);
   if (menus) app.use('/api', menus);

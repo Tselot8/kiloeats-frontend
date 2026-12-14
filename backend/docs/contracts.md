@@ -19,9 +19,9 @@ with current permissions, independent versions and transactional append-only aud
 | `user.id`, `user.name`, `user.email` | `users.id` (UUID), `display_name`, `email`. Frontend demo IDs are synthetic; no implicit migration of fixture IDs or accounts. |
 | Student `user.campusId` | One `student_profiles.campus_id` referencing the same four IDs as `src/utils/studentBrowsing.js`. |
 | Student `verification.status` | Independent `student_profiles.verification_status`: not-submitted / pending / verified / rejected. `users.email_verified_at` records a different fact. |
-| Student rejection reason / resubmission history | Not stored yet. Later review/evidence schema must record attempts/decisions and appropriate visibility after policy agreement. |
+| Student rejection reason / resubmission history | Milestone 21 stores linked attempts and append-only review decisions, with own-student visibility and admin-only review. Evidence remains unavailable; approval defaults disabled. |
 | Restaurant staff `restaurantId` | Server identity supplies this only for exactly one approved membership/restaurant. Profile and Menu provide explicit selection for multiple memberships. Every profile/menu request checks current DB membership, session and restaurant approval. Incoming orders remain unavailable. |
-| Admin | Active locally provisioned role, checked again in every restaurant-access transaction. Pending-only restaurant decisions and explicit membership changes are versioned/audited. No public role selection, admin seed, bootstrap password or student-review API. |
+| Admin | Active locally provisioned role, checked again in every restaurant-access transaction. Pending-only restaurant decisions and explicit membership changes are versioned/audited. No public role selection, admin seed, bootstrap password or public role assignment. Student review uses separate versioned endpoints and a disabled-by-default approval policy. |
 | Campus service coverage | `restaurant_campuses` joins restaurants to agreed campuses. Public reads now require both approval and coverage and exclude archived foods; unavailable items remain labeled. |
 | Verified demo checkout | Still an isolated in-memory simulation. Real order eligibility needs server session, active student, enrollment verification and authoritative catalog/quote checks. No order/payment tables are added here. |
 
@@ -48,8 +48,8 @@ frontend fixtures and from the remote service.
    controls, audited production provisioning and business-endpoint authorization
    are still separate work. Signup fields and validation now match the narrower
    backend contract; Milestones 17 and 18 enable owned restaurant profiles and menus.
-2. Student verification review: persistent attempts/decisions, private
-   evidence storage/access and rejection/resubmission. Restaurant decisions and
+2. Persistent student verification attempts, rejection/resubmission and review history are implemented in Milestone 21; approval defaults disabled. Private
+   evidence storage/access and an operational review policy remain future work. Restaurant decisions and
    staff membership administration are implemented separately in Milestone 20. Set accepted evidence, enrollment checks,
    email-domain policy if any, retention/deletion, appeals and review expiry
    before implementing them. Email ownership alone is not enrollment.

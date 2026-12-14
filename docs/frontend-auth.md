@@ -3,7 +3,9 @@
 Signup, login, logout and session identity now use the Milestone 15 backend.
 Browsing/cart now use the [public PostgreSQL catalog](../backend/docs/public-catalog.md);
 checkout, student orders, merchant
-incoming-order management and student reviews do not have live services. Milestone 20
+incoming-order management do not have live services. Student requests and admin review
+use the [Milestone 21 verification service](../backend/docs/student-verification.md),
+with approval disabled by default and no evidence collection. Milestone 20
 connects [restaurant review and staff assignment/revocation](../backend/docs/admin-restaurant-access.md).
 Milestones 17 and 18
 connect [staff profiles](../backend/docs/restaurant-profiles.md) and
@@ -101,20 +103,20 @@ HTTPS/browser-cookie and reverse-proxy behavior have **not been verified** here.
 | Area | Real session behavior | Isolated harness |
 | --- | --- | --- |
 | Browse/menu/cart | Public PostgreSQL catalog, approved campus coverage and source/versioned cart; checkout disabled | Separate demo catalog and demo cart only |
-| `/account` | Students only; current server verification; submission unavailable | Synthetic verification states/submission |
+| `/account` | Students only; persistent own requests/history, rejection and resubmission; deliberate identity refresh | Synthetic verification states/submission |
 | `/checkout` | Guests log in; unverified students get guidance; verified students see service unavailable; other roles denied | Verified synthetic checkout only |
 | `/student/orders/*` | Students see service unavailable; other roles denied | Owned in-memory demo orders |
 | `/profile` | Authorized staff use the new backend; multiple memberships require explicit selection | Intercepted legacy profile fixture |
 | `/`, `/edit-menu` | Authorized staff manage individual backend items; explicit selection, versions and creation recovery | Intercepted legacy whole-menu fixtures |
 | `/orders` | Management remains unavailable before components mount | Fully intercepted merchant fixtures |
 | `/admin?section=restaurants` | Current admins review existing restaurant records and explicitly assign/revoke staff; versioned durable audit | Separate in-memory synthetic restaurant/access reviews |
-| `/admin`, `/admin?section=students` | Student verification reviews explicitly unavailable | In-memory synthetic student review service |
+| `/admin`, `/admin?section=students` | Persistent admin review; approval disabled unless explicit local-only policy and external attestation | In-memory synthetic student review service |
 
 Frontend gates do not secure existing raw legacy endpoints. The new backend's
 server checks enforce transactional ownership for profiles and menus. Public
 catalog reads expose approved covered businesses only. Other business endpoints
 remain unavailable. No Render requests
-are needed or sent by real sessions. No real verification upload/review endpoint,
+are needed or sent by real sessions. No real verification upload,
 email verification, enrollment guarantee, order submission or payment is introduced.
 
 ## Isolated verification
@@ -156,4 +158,4 @@ in-memory harnesses with no normal-route/production role switch.
 
 Remaining limits: no production HTTPS/cookie/proxy validation, no physical-device
 or screen-reader audit, per-process rate limits need production/NAT review, and
-live incoming-order/review services require separately authorized backend work.
+live incoming orders and private evidence services require separately authorized backend work.

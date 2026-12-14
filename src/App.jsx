@@ -20,7 +20,7 @@ import CartFeedback from "./components/CartFeedback.jsx";
 import CartConfirmation from "./components/CartConfirmation.jsx";
 import IdentityProvider from "./context/IdentityProvider.jsx";
 import AccessGate from "./components/AccessGate.jsx";
-import StudentAccountPage from "./components/StudentAccountPage.jsx";
+import StudentAccountRoute from "./components/StudentAccountRoute.jsx";
 import AdminPage from "./components/AdminPage.jsx";
 import AdminRoute from "./components/AdminRoute.jsx";
 import CheckoutProvider from "./context/CheckoutProvider.jsx";
@@ -44,7 +44,7 @@ export const AppWorkspace = ({ AdminWorkspace = AdminPage, checkoutService = CHE
           <Route path="/edit-menu" element={<RestaurantMenuRoute editing />} />
           <Route path="/orders" element={<AccessGate area="merchant"><OrdersPage /></AccessGate>} />
           <Route path="/profile" element={<RestaurantProfileRoute />} />
-          <Route path="/account" element={<AccessGate area="student"><StudentAccountPage /></AccessGate>} />
+          <Route path="/account" element={<StudentAccountRoute />} />
           <Route path="/admin" element={<AdminRoute Workspace={AdminWorkspace} />} />
           <Route path="/browse" element={<StudentBrowsePage />} />
           <Route path="/cart" element={<CartPage />} />

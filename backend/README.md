@@ -8,7 +8,7 @@ Milestone 18 adds [owned menu items](docs/restaurant-menus.md), durable creation
 and versioned archival. Milestone 19 adds [public campus/restaurant/menu reads](docs/public-catalog.md),
 with approved coverage and a separately versioned frontend cart. Milestone 20 adds
 [admin restaurant decisions and staff access](docs/admin-restaurant-access.md), with
-version checks and atomic append-only audit. Other business endpoints remain unavailable. Frontend demos and the legacy merchant
+version checks and atomic append-only audit. Milestone 21 adds [student verification requests and review](docs/student-verification.md), with persistent attempts/history and disabled-by-default approval. Evidence collection, orders and payments remain unavailable. Frontend demos and the legacy merchant
 service remain unchanged. The empty root `server.js` and legacy JSON files are
 left intact; they are not this server.
 

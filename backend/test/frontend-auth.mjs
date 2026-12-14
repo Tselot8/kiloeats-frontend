@@ -1,3 +1,4 @@
+import { createVerificationRouter } from '../src/verification/routes.js';
 import process from 'node:process';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
@@ -46,7 +47,7 @@ try {
   const authConfig = loadAuthConfig({ TRUSTED_ORIGINS: origin, SESSION_COOKIE_SECURE: 'false' }, 'test');
   const startApi = async () => {
     const auth = createAuth({ pool, config: authConfig });
-    api = createApp({ auth, profiles: createProfileRouter({ pool, auth, config: authConfig }), menus: createMenuRouter({ pool, auth, config: authConfig }), catalog: createPublicCatalogRouter({ pool, config: authConfig }), adminRestaurants: createAdminRestaurantRouter({ pool, auth, config: authConfig }), checkReadiness: async () => true, reportError: (message) => logs.push(message) }).listen(apiPort, '127.0.0.1');
+    api = createApp({ verification:createVerificationRouter({pool,auth,config:authConfig}), auth, profiles: createProfileRouter({ pool, auth, config: authConfig }), menus: createMenuRouter({ pool, auth, config: authConfig }), catalog: createPublicCatalogRouter({ pool, config: authConfig }), adminRestaurants: createAdminRestaurantRouter({ pool, auth, config: authConfig }), checkReadiness: async () => true, reportError: (message) => logs.push(message) }).listen(apiPort, '127.0.0.1');
     await once(api, 'listening');
   };
   await startApi();
@@ -110,7 +111,7 @@ try {
     await overflow(`cart-${width}`); if (width === 360 || width === 1440) await screenshot(`cart-${width}`);
     await page.getByRole('link', { name: 'Account & verification', exact: true }).click();
     await visible(page.getByText('Not submitted', { exact: true }));
-    assert.equal(await page.getByRole('button', { name: 'Verification submission unavailable' }).isDisabled(), true);
+    assert.equal(await page.getByRole('button', { name: 'Request verification review' }).isEnabled(), true);
     await page.reload();
     await visible(page.getByRole('heading', { name: `Synthetic Student ${width}` }));
     await overflow(`account-${width}`); if (width === 360 || width === 1440) await screenshot(`account-${width}`);
@@ -185,7 +186,7 @@ try {
 
   for (const [email, heading, paths] of [
     [staffEmail, 'Restaurant management unavailable', ['/', '/edit-menu', '/orders', '/profile']],
-    [adminEmail, 'Admin review unavailable', ['/admin']],
+    [adminEmail, 'Student verification', ['/admin']],
   ]) {
     await page.goto(origin + '/login'); await login(email);
     await visible(page.getByRole('heading', { name: email === staffEmail ? 'Your Menu' : heading, exact: true }));

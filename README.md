@@ -8,9 +8,9 @@ cart. Separate isolated harnesses retain demo browsing, cart and verified synthe
 signup/login/logout and identity are connected to the local session backend.
 Restaurant staff can view/edit approved assigned profiles and individual menu items through the new backend.
 Admins can review existing restaurant records and assign/revoke eligible staff memberships.
-Live checkout, order submission, incoming orders and student verification reviews remain unavailable.
+Student verification requests, history and admin decisions are now persisted; enrollment approval is disabled by default. Evidence upload, live checkout, order submission and incoming orders remain unavailable.
 
-## Local backend, authentication, profiles, menus, browsing and admin access (Milestones 14–20)
+## Local backend, authentication, profiles, menus, browsing and admin access (Milestones 14–21)
 
 The separate [backend setup guide](backend/README.md) documents the new local-only
 Express/pg API, PostgreSQL migrations, synthetic disabled-account seeds, Windows
@@ -33,6 +33,9 @@ The [Milestone 19 public catalog/cart contract](backend/docs/public-catalog.md) 
 public reads, approval/coverage visibility, cart versioning and offline recovery.
 The [Milestone 20 admin contract](backend/docs/admin-restaurant-access.md) documents
 versioned restaurant decisions, explicit staff assignment/revocation and durable audit.
+The [Milestone 21 verification contract](backend/docs/student-verification.md) documents
+student requests/history, pending-only admin decisions and the disabled-by-default
+server approval policy. No evidence collection is implemented.
 
 ## Prerequisites
 
@@ -120,8 +123,8 @@ routes so direct links and refreshes work.
 | `/edit-menu` | Select/edit backend items by stable UUID, with versioned drafts and conflict recovery; `?item=<id>` supports direct selection. |
 | `/orders` | Incoming orders, preparation status, accept/ready actions, and confirmed decline/deletion. |
 | `/profile` | Backend-backed assigned profiles, explicit membership selection and accessible versioned editing/recovery. |
-| `/signup` | Student registration UI with one of the four campuses; live submission unavailable. |
-| `/login` | Matching email/password login UI; live submission unavailable. |
+| `/signup` | Student registration through the local session backend with one of the four campuses; new accounts remain unverified. |
+| `/login` | Shared session-backed login; server-derived role destination. |
 | `/browse?campus=<id>` | Approved PostgreSQL restaurant discovery with URL-based campus selection. |
 | `/restaurant/:restaurantId?campus=<id>` | Current approved restaurant menu, configured campus coverage, availability and campus-preserving return link. |
 | `/cart` | Single-restaurant/campus backend-catalog cart, current-data rechecks, source/versioned persistence, subtotal and unquoted delivery; checkout disabled. |
@@ -130,7 +133,7 @@ routes so direct links and refreshes work.
 | `/student/orders/:orderReference` | Owned demo receipt/progress and Pending-only cancellation; another student's order is unavailable. |
 | `/account` | Student account and verification status; student identity required. |
 | `/admin?section=restaurants` | Active admins review existing records and assign/revoke existing staff through versioned, audited backend operations. |
-| `/admin` or `/admin?section=students` | Student verification reviews unavailable for real sessions; isolated synthetic review harness retained. |
+| `/admin` or `/admin?section=students` | Current admins read/review persistent student requests; approval disabled by default; isolated synthetic harness retained. |
 | Any unknown path | Accessible not-found screen with public browsing/cart recovery, or Menu/Orders for assigned staff. |
 
 Navigation follows the current frontend identity: public browsing/cart for
@@ -470,7 +473,7 @@ isolated test providers retain their fully intercepted demo behavior.
 | `/`, `/edit-menu` | Login required | Denied | Backend menu; explicit restaurant selection and current ownership | Denied |
 | `/orders` | Login required | Denied | Service unavailable; no legacy requests | Denied |
 | `/admin?section=restaurants` | Login required | Denied | Denied | Backend restaurant review, assignment/revocation and durable audit |
-| `/admin` or `?section=students` | Login required | Denied | Denied | Student reviews unavailable; isolated harness only |
+| `/admin` or `?section=students` | Login required | Denied | Denied | Persistent student requests/review history; approval disabled by default |
 
 Loading/unknown/failed identity never opens protected components. Public
 browsing/cart remain usable. Staff memberships are server-derived; zero or multiple
@@ -480,13 +483,15 @@ label and hidden navigation do not enforce ownership or protect raw endpoints.
 Real sessions cannot mount those legacy components or call that service.
 
 The student account page shows Not submitted, Pending, Verified, and Rejected,
-including a supplied rejection reason and future resubmission guidance. Only
+including recorded history, rejection reasons and versioned resubmission requests. Only
 verified student identity may open the isolated checkout simulation; no state
 connects live checkout or enables a real order. University-email verification and manual
 student-ID review are **proposals**: no approved domains, enrollment guarantee,
 review timeframe, upload endpoint, or email ownership flow is invented. Email
-control alone does not establish current enrollment. Live verification is
-unavailable, with no file input or real evidence collection/storage.
+control alone does not establish current enrollment. Requests and review history are
+backend-backed; approval is disabled by default. No file input or real evidence
+collection/storage exists. Explicit local-only manual review requires an outside
+enrollment check attestation and a non-sensitive note; production refuses that local policy.
 
 With Vite running, `/tests/fixtures/roles.html` demonstrates all identities,
 verification states, failed/loading identity, and synthetic submission and
@@ -520,7 +525,7 @@ The [Milestone 20 contract](backend/docs/admin-restaurant-access.md) documents
 pending-only decisions, useful rejection reasons, separate existing-staff assignment
 and revocation, per-target versions and atomic append-only audit. Related admins
 cannot review/manage their own restaurant. There is no public application or role
-promotion, and no student verification review service. Conflicts and uncertain
+promotion, and no evidence collection. Student request review is documented separately. Conflicts and uncertain
 outcomes retain inputs and require deliberate read-only record/audit recovery.
 
 Apply migration 006 using `npm.cmd --prefix backend run db:migrate`. Existing
