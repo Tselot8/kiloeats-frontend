@@ -1,3 +1,4 @@
+import { createDeliveryRouter } from '../src/delivery/routes.js';
 import process from 'node:process';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
@@ -28,7 +29,7 @@ try{
   const hash=await hashPassword(password);for(const width of [360,390,768,1440]){const {rows:[u]}=await db.query("INSERT INTO users(email,display_name,role,account_status,password_hash) VALUES ($1,$2,'student','active',$3) RETURNING id",[`verify.student.${width}@example.test`,`Synthetic Student ${width}`,hash]);await db.query("INSERT INTO student_profiles(user_id,campus_id) VALUES ($1,'aau-4k')",[u.id]);}
   const frontPort=await freePort(),apiPort=await freePort(),origin=`http://127.0.0.1:${frontPort}`,authConfig=loadAuthConfig({TRUSTED_ORIGINS:origin,SESSION_COOKIE_SECURE:'false'},'test'),auth=createAuth({pool,config:authConfig});
   let manual=false;const disabled=createVerificationRouter({pool,auth,config:authConfig}),enabled=createVerificationRouter({pool,auth,config:authConfig,policy:loadVerificationPolicy({STUDENT_MANUAL_REVIEW_POLICY:'local-external-attestation-v1'},'test')});
-  api=createApp({auth,verification:(req,res,next)=>(manual?enabled:disabled)(req,res,next),checkReadiness:async()=>true}).listen(apiPort,'127.0.0.1');await once(api,'listening');
+  api=createApp({delivery:createDeliveryRouter({pool,auth,config:authConfig}),auth,verification:(req,res,next)=>(manual?enabled:disabled)(req,res,next),checkReadiness:async()=>true}).listen(apiPort,'127.0.0.1');await once(api,'listening');
   vite=await createServer({root:fileURLToPath(new URL('../../',import.meta.url)),logLevel:'silent',server:{host:'127.0.0.1',port:frontPort,strictPort:true,proxy:{'^/auth(?:/|$)':{target:`http://127.0.0.1:${apiPort}`,changeOrigin:false},'^/api(?:/|$)':{target:`http://127.0.0.1:${apiPort}`,changeOrigin:false}}}});await vite.listen();browser=await chromium.launch({channel:'msedge',headless:true});
   const context=async()=>{const c=await browser.newContext();await c.route('**/*',async route=>{const url=new URL(route.request().url());if(['http:','https:'].includes(url.protocol)&&url.origin!==origin){report.externalRequests.push(url.origin+url.pathname);await route.abort();}else await route.continue();});return c;};
   const setup=async c=>{const p=await c.newPage();p.on('pageerror',error=>report.pageErrors.push(error.message));p.on('request',r=>{if(r.method()==='POST'&&new URL(r.url()).pathname.startsWith('/api/'))report.writes++;if(r.method()==='GET'&&new URL(r.url()).pathname.startsWith('/api/admin/'))report.adminReads++;});return p;};
@@ -58,7 +59,7 @@ try{
     await sp.getByRole('button',{name:'Refresh account',exact:true}).click();await visible(sp.getByRole('heading',{name:'Attempt 2: Verified',exact:true}));assert.equal((await(await sc.request.get(origin+'/auth/me')).json()).verification.status,'verified');data=await(await sc.request.get(origin+'/api/student/verification')).json();assert.equal(data.attempts.length,2);assert.equal(data.attempts[1].previousAttemptId,id);
     await overflow(sp,`verified-${width}`);await overflow(ap,`history-${width}`);if([360,1440].includes(width))await shot(sp,`student-verified-${width}`);
     await sp.route('**/api/student/verification',route=>route.fulfill({status:503,contentType:'application/json',body:'{}'}));await sp.getByRole('button',{name:'Refresh account',exact:true}).click();await visible(sp.getByText('Showing the last loaded information.',{exact:true}));await sp.unroute('**/api/student/verification');await sp.getByRole('button',{name:'Retry verification request',exact:true}).click();await visible(sp.getByRole('heading',{name:'Attempt 2: Verified',exact:true}));
-    await sp.goto(origin+'/checkout');await visible(sp.getByRole('heading',{name:'Checkout unavailable',exact:true}));
+    await sp.goto(origin+'/checkout');await visible(sp.getByRole('heading',{name:'Review delivery quote',exact:true}));
     const storage=await sp.evaluate(()=>JSON.stringify({local:{...localStorage},session:{...sessionStorage}}));assert.equal(/password|csrf|@example\.test|Synthetic Student|enrollment checked/i.test(storage),false);await sc.close();
     report.checks.push(`Request, cancel/focus, pending, rejection, resubmission/history, explicit-policy attested approval, identity refresh, error/retry and unavailable checkout at ${width}px`);
   }

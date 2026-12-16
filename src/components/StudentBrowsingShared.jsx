@@ -7,7 +7,7 @@ import { publicCatalogFailure } from '../utils/publicBrowsing.js';
 
 export const StudentDemoNotice = () => {
   const { isolated } = useIdentity();
-  if (!isolated) return <aside className="student-demo-notice" aria-label="Catalog browsing information"><span className="student-demo-badge">Catalog browsing</span><div><p><strong>Current restaurant catalog.</strong> Only approved restaurants serving the selected campus are listed. Adding food prepares a cart; it does not place an order.</p><p>Checkout, ordering and delivery are unavailable. Planned delivery is restaurant-managed with cash on delivery in ETB; exact fees and drop-offs remain undecided.</p></div></aside>;
+  if (!isolated) return <aside className="student-demo-notice" aria-label="Catalog browsing information"><span className="student-demo-badge">Catalog browsing</span><div><p><strong>Current restaurant catalog.</strong> Only approved restaurants serving the selected campus are listed. Adding food prepares a cart; it does not place an order.</p><p>Verified students can review explicitly configured delivery quotations. Order submission and delivery are unavailable. Restaurants will deliver and collect cash on delivery in ETB; distance measurement and pricing bands remain undecided.</p></div></aside>;
   return (
   <aside className="student-demo-notice" aria-label="Demo browsing information">
     <span className="student-demo-badge">Demo browsing</span>

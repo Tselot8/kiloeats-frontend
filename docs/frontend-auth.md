@@ -2,8 +2,9 @@
 
 Signup, login, logout and session identity now use the Milestone 15 backend.
 Browsing/cart now use the [public PostgreSQL catalog](../backend/docs/public-catalog.md);
-checkout, student orders, merchant
-incoming-order management do not have live services. Student requests and admin review
+order submission, student orders and merchant
+incoming-order management do not have live services. Verified students can review
+[configured delivery quotations](../backend/docs/delivery-quotes.md) without placing an order. Student requests and admin review
 use the [Milestone 21 verification service](../backend/docs/student-verification.md),
 with approval disabled by default and no evidence collection. Milestone 20
 connects [restaurant review and staff assignment/revocation](../backend/docs/admin-restaurant-access.md).
@@ -102,9 +103,9 @@ HTTPS/browser-cookie and reverse-proxy behavior have **not been verified** here.
 
 | Area | Real session behavior | Isolated harness |
 | --- | --- | --- |
-| Browse/menu/cart | Public PostgreSQL catalog, approved campus coverage and source/versioned cart; checkout disabled | Separate demo catalog and demo cart only |
+| Browse/menu/cart | Public PostgreSQL catalog, approved campus coverage and source/versioned cart; delivery quote entry, no order submission | Separate demo catalog and demo cart only |
 | `/account` | Students only; persistent own requests/history, rejection and resubmission; deliberate identity refresh | Synthetic verification states/submission |
-| `/checkout` | Guests log in; unverified students get guidance; verified students see service unavailable; other roles denied | Verified synthetic checkout only |
+| `/checkout` | Guests log in; unverified students get guidance; verified students review configured backend destinations/quotes; order submission disabled; other roles denied | Verified synthetic checkout only, separate IDs/service |
 | `/student/orders/*` | Students see service unavailable; other roles denied | Owned in-memory demo orders |
 | `/profile` | Authorized staff use the new backend; multiple memberships require explicit selection | Intercepted legacy profile fixture |
 | `/`, `/edit-menu` | Authorized staff manage individual backend items; explicit selection, versions and creation recovery | Intercepted legacy whole-menu fixtures |

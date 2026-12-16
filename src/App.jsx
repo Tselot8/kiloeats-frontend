@@ -24,7 +24,7 @@ import StudentAccountRoute from "./components/StudentAccountRoute.jsx";
 import AdminPage from "./components/AdminPage.jsx";
 import AdminRoute from "./components/AdminRoute.jsx";
 import CheckoutProvider from "./context/CheckoutProvider.jsx";
-import CheckoutPage from "./components/CheckoutPage.jsx";
+import CheckoutRoute from "./components/CheckoutRoute.jsx";
 import StudentOrdersPage from "./components/StudentOrdersPage.jsx";
 import { CHECKOUT_SERVICE } from "./utils/checkout.js";
 import "./checkout.css";
@@ -48,7 +48,7 @@ export const AppWorkspace = ({ AdminWorkspace = AdminPage, checkoutService = CHE
           <Route path="/admin" element={<AdminRoute Workspace={AdminWorkspace} />} />
           <Route path="/browse" element={<StudentBrowsePage />} />
           <Route path="/cart" element={<CartPage />} />
-          <Route path="/checkout" element={<AccessGate area="checkout"><CheckoutPage /></AccessGate>} />
+          <Route path="/checkout" element={<CheckoutRoute />} />
           <Route path="/student/orders" element={<AccessGate area="student" operation="student-orders"><StudentOrdersPage /></AccessGate>} />
           <Route path="/student/orders/:orderReference" element={<AccessGate area="student" operation="student-orders"><StudentOrdersPage /></AccessGate>} />
           <Route path="/restaurant/:restaurantId" element={<RestaurantDetailsWrapper />} />

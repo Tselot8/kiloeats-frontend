@@ -1,3 +1,4 @@
+import { createDeliveryRouter } from '../src/delivery/routes.js';
 import { createVerificationRouter } from '../src/verification/routes.js';
 import process from 'node:process';
 import assert from 'node:assert/strict';
@@ -39,7 +40,7 @@ try {
   const shiro = items.find(item => item.name === 'Synthetic Shiro').id;
   await provisionAccount(db, config, { action: 'create-staff', name: 'Synthetic Catalog Staff', email: 'catalog.browser.staff@example.test', password, restaurantId: a });
   const authConfig = loadAuthConfig({ TRUSTED_ORIGINS: origin, SESSION_COOKIE_SECURE: 'false' }, 'test'), auth = createAuth({ pool, config: authConfig });
-  api = createApp({ verification:createVerificationRouter({pool,auth,config:authConfig}), auth, profiles: createProfileRouter({ pool, auth, config: authConfig }), menus: createMenuRouter({ pool, auth, config: authConfig }), catalog: createPublicCatalogRouter({ pool, config: authConfig }), adminRestaurants: createAdminRestaurantRouter({ pool, auth, config: authConfig }), checkReadiness: async () => true }).listen(apiPort,'127.0.0.1');await once(api,'listening');
+  api = createApp({ delivery:createDeliveryRouter({pool,auth,config:authConfig}), verification:createVerificationRouter({pool,auth,config:authConfig}), auth, profiles: createProfileRouter({ pool, auth, config: authConfig }), menus: createMenuRouter({ pool, auth, config: authConfig }), catalog: createPublicCatalogRouter({ pool, config: authConfig }), adminRestaurants: createAdminRestaurantRouter({ pool, auth, config: authConfig }), checkReadiness: async () => true }).listen(apiPort,'127.0.0.1');await once(api,'listening');
   vite = await createServer({ root:fileURLToPath(new URL('../../',import.meta.url)),logLevel:'silent',server:{host:'127.0.0.1',port:frontPort,strictPort:true,
     proxy:{'^/auth(?:/|$)':{target:`http://127.0.0.1:${apiPort}`,changeOrigin:false},'^/api(?:/|$)':{target:`http://127.0.0.1:${apiPort}`,changeOrigin:false}}} });await vite.listen();
   browser = await chromium.launch({channel:'msedge',headless:true});
@@ -75,7 +76,7 @@ try {
     await overflow(`menu-${width}`);if([360,1440].includes(width))await shot(`student-menu-${width}`);
     await page.getByRole('button',{name:'Add to cart: Synthetic Shiro',exact:true}).click();await added();await openCart();
     await page.getByLabel('Quantity',{exact:true}).fill('2');await page.getByRole('button',{name:'Update quantity for Synthetic Shiro',exact:true}).click();await visible(page.getByText('360.58 ETB',{exact:true}));
-    assert.equal(await page.getByRole('button',{name:'Checkout unavailable',exact:true}).isDisabled(),true);assert.equal(await page.getByRole('link',{name:'Review demo checkout',exact:true}).count(),0);
+    assert.equal(await page.getByRole('link',{name:'Review delivery quote',exact:true}).getAttribute('href'),'/checkout');assert.equal(await page.getByRole('link',{name:'Review demo checkout',exact:true}).count(),0);
     const stored=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),backendKey);assert.equal(stored.source,'backend');assert.equal(stored.schemaVersion,2);assert.equal(stored.items[0].itemId,shiro);
     await page.reload();await visible(page.getByRole('heading',{name:'Cart checked against the current menu',exact:true}));assert.equal(await page.getByLabel('Quantity',{exact:true}).inputValue(),'2');
     await overflow(`cart-${width}`);if([360,1440].includes(width))await shot(`backend-cart-${width}`);
@@ -109,7 +110,7 @@ try {
   await page.getByRole('button',{name:'Refresh menu',exact:true}).click();await visible(page.getByText('198.75 ETB',{exact:true}));await openCart();await visible(page.getByText(/changed from 180.29 ETB to 198.75 ETB/));
   report.checks.push('real staff UI save appears in student menu refresh and cart repricing; no demo catalog fallback');
   const beforeOutage=await page.evaluate(key=>localStorage.getItem(key),backendKey);
-  await page.route('**/api/public/restaurants/*/menu?*',route=>route.fulfill({status:503,contentType:'application/json',body:'{}'}));await page.getByRole('button',{name:'Recheck cart',exact:true}).click();await visible(page.getByRole('heading',{name:'Cart not validated',exact:true}));assert.equal(await page.evaluate(key=>localStorage.getItem(key),backendKey),beforeOutage);assert.equal(await page.getByRole('button',{name:'Checkout unavailable',exact:true}).isDisabled(),true);await shot('cart-unvalidated-1440');
+  await page.route('**/api/public/restaurants/*/menu?*',route=>route.fulfill({status:503,contentType:'application/json',body:'{}'}));await page.getByRole('button',{name:'Recheck cart',exact:true}).click();await visible(page.getByRole('heading',{name:'Cart not validated',exact:true}));assert.equal(await page.evaluate(key=>localStorage.getItem(key),backendKey),beforeOutage);assert.equal(await page.getByRole('link',{name:'Review delivery quote',exact:true}).getAttribute('href'),'/checkout');await shot('cart-unvalidated-1440');
   await page.reload();await visible(page.getByRole('heading',{name:'Cart not validated',exact:true}));assert.equal(await page.evaluate(key=>localStorage.getItem(key),backendKey),beforeOutage);await page.unroute('**/api/public/restaurants/*/menu?*');await page.getByRole('button',{name:'Recheck cart',exact:true}).click();await visible(page.getByRole('heading',{name:'Cart checked against the current menu',exact:true}));
   report.checks.push('intercepted outage preserves saved contents across refresh, marks snapshots unvalidated, and rechecks read-only');
   await db.query('UPDATE restaurant_menu_items SET archived_at=now(),is_available=false WHERE id=$1',[shiro]);await page.getByRole('button',{name:'Recheck cart',exact:true}).click();await visible(page.getByRole('heading',{name:'Your cart is empty',exact:true}));await visible(page.getByText(/was removed because it is no longer on the current menu/));

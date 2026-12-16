@@ -8,9 +8,9 @@ cart. Separate isolated harnesses retain demo browsing, cart and verified synthe
 signup/login/logout and identity are connected to the local session backend.
 Restaurant staff can view/edit approved assigned profiles and individual menu items through the new backend.
 Admins can review existing restaurant records and assign/revoke eligible staff memberships.
-Student verification requests, history and admin decisions are now persisted; enrollment approval is disabled by default. Evidence upload, live checkout, order submission and incoming orders remain unavailable.
+Student verification requests, history and admin decisions are now persisted; enrollment approval is disabled by default. Verified students can review explicitly configured delivery quotations. Evidence upload, order submission and incoming orders remain unavailable.
 
-## Local backend, authentication, profiles, menus, browsing and admin access (Milestones 14–21)
+## Local backend, authentication, profiles, menus, browsing and admin access (Milestones 14–22)
 
 The separate [backend setup guide](backend/README.md) documents the new local-only
 Express/pg API, PostgreSQL migrations, synthetic disabled-account seeds, Windows
@@ -36,6 +36,10 @@ versioned restaurant decisions, explicit staff assignment/revocation and durable
 The [Milestone 21 verification contract](backend/docs/student-verification.md) documents
 student requests/history, pending-only admin decisions and the disabled-by-default
 server approval policy. No evidence collection is implemented.
+The [Milestone 22 delivery contract](backend/docs/delivery-quotes.md) documents guarded
+local drop-off/fee configuration, verified-student quotations, 10-minute expiry,
+version invalidation and read-only checking. Run `npm.cmd --prefix backend run db:migrate`
+before starting the backend. No operational destinations or fees are seeded.
 
 ## Prerequisites
 
@@ -127,8 +131,8 @@ routes so direct links and refreshes work.
 | `/login` | Shared session-backed login; server-derived role destination. |
 | `/browse?campus=<id>` | Approved PostgreSQL restaurant discovery with URL-based campus selection. |
 | `/restaurant/:restaurantId?campus=<id>` | Current approved restaurant menu, configured campus coverage, availability and campus-preserving return link. |
-| `/cart` | Single-restaurant/campus backend-catalog cart, current-data rechecks, source/versioned persistence, subtotal and unquoted delivery; checkout disabled. |
-| `/checkout` | Verified-student gate; synthetic checkout/receipt in the isolated role harness, no live ordering service. |
+| `/cart` | Single-restaurant/campus backend-catalog cart, current-data rechecks, source/versioned persistence and an entry to delivery quotation. |
+| `/checkout` | Verified students select configured destinations and review expiring backend quotations; order submission disabled. The isolated role harness keeps its separate synthetic checkout/receipt. |
 | `/student/orders` | Student-only in-memory demo order history; all student verification states may view their own existing orders. |
 | `/student/orders/:orderReference` | Owned demo receipt/progress and Pending-only cancellation; another student's order is unavailable. |
 | `/account` | Student account and verification status; student identity required. |
@@ -467,7 +471,7 @@ isolated test providers retain their fully intercepted demo behavior.
 | --- | --- | --- | --- | --- |
 | `/browse`, `/restaurant/:id`, `/cart`, `/login`, `/signup` | Public | Public | Public | Public |
 | `/account` | Login required | Allowed | Denied | Denied |
-| `/checkout` | Login required, cart preserved | Unverified: guidance; verified: service unavailable | Denied | Denied |
+| `/checkout` | Login required, cart preserved | Unverified: guidance; verified: backend quotation only, no order submission | Denied | Denied |
 | `/student/orders`, `/student/orders/:orderReference` | Login required | Service unavailable | Denied | Denied |
 | `/profile` | Login required | Denied | New backend profile; approved membership/restaurant required | Denied |
 | `/`, `/edit-menu` | Login required | Denied | Backend menu; explicit restaurant selection and current ownership | Denied |

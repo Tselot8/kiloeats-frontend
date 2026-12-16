@@ -1,3 +1,4 @@
+import { createDeliveryRouter } from '../src/delivery/routes.js';
 import { createVerificationRouter } from '../src/verification/routes.js';
 import process from 'node:process';
 import assert from 'node:assert/strict';
@@ -47,7 +48,7 @@ try {
   const authConfig = loadAuthConfig({ TRUSTED_ORIGINS: origin, SESSION_COOKIE_SECURE: 'false' }, 'test');
   const startApi = async () => {
     const auth = createAuth({ pool, config: authConfig });
-    api = createApp({ verification:createVerificationRouter({pool,auth,config:authConfig}), auth, profiles: createProfileRouter({ pool, auth, config: authConfig }), menus: createMenuRouter({ pool, auth, config: authConfig }), catalog: createPublicCatalogRouter({ pool, config: authConfig }), adminRestaurants: createAdminRestaurantRouter({ pool, auth, config: authConfig }), checkReadiness: async () => true, reportError: (message) => logs.push(message) }).listen(apiPort, '127.0.0.1');
+    api = createApp({ delivery:createDeliveryRouter({pool,auth,config:authConfig}), verification:createVerificationRouter({pool,auth,config:authConfig}), auth, profiles: createProfileRouter({ pool, auth, config: authConfig }), menus: createMenuRouter({ pool, auth, config: authConfig }), catalog: createPublicCatalogRouter({ pool, config: authConfig }), adminRestaurants: createAdminRestaurantRouter({ pool, auth, config: authConfig }), checkReadiness: async () => true, reportError: (message) => logs.push(message) }).listen(apiPort, '127.0.0.1');
     await once(api, 'listening');
   };
   await startApi();
@@ -178,7 +179,8 @@ try {
   report.checks.push('rejected logout retains current identity, failure feedback and no automatic retry');
   await db.query("UPDATE student_profiles SET verification_status = 'verified' WHERE user_id = (SELECT id FROM users WHERE email = 'synthetic.390@example.test')");
   await page.goto(origin + '/checkout');
-  await visible(page.getByRole('heading', { name: 'Checkout unavailable' }));
+  await visible(page.getByRole('heading', { name: 'Review delivery quote' }));
+  assert.equal(await page.getByRole('button',{name:'Order submission unavailable',exact:true}).isDisabled(),true);
   await page.goto(origin + '/student/orders');
   await visible(page.getByRole('heading', { name: 'Student orders unavailable' }));
   report.checks.push('real verified identity cannot enable demo/live operational services');

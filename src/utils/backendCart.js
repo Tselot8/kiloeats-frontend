@@ -98,7 +98,7 @@ export function createBackendCartState(service, getStorage) {
         const menu = await readMenu(original.restaurantId, original.campusId, current.signal);
         if (!currentRequest(current, ownGeneration)) return;
         const checked = reconcileBackendCart(original, menu);
-        set({ busy: false, phase: 'ready', validated: true }); commit(checked.cart, checked.notices, 'Cart checked against the current menu. Checkout remains unavailable.');
+        set({ busy: false, phase: 'ready', validated: true }); commit(checked.cart, checked.notices, 'Cart checked against the current menu. Order submission remains unavailable.');
       } catch (error) {
         if (!currentRequest(current, ownGeneration)) return;
         if (unavailable(error)) {

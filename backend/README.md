@@ -9,7 +9,11 @@ and versioned archival. Milestone 19 adds [public campus/restaurant/menu reads](
 with approved coverage and a separately versioned frontend cart. Milestone 20 adds
 [admin restaurant decisions and staff access](docs/admin-restaurant-access.md), with
 version checks and atomic append-only audit. Milestone 21 adds [student verification requests and review](docs/student-verification.md), with persistent attempts/history and disabled-by-default approval. Evidence collection, orders and payments remain unavailable. Frontend demos and the legacy merchant
-service remain unchanged. The empty root `server.js` and legacy JSON files are
+service remain unchanged. Milestone 22 adds [local delivery configuration and student quotations](docs/delivery-quotes.md)
+with authoritative menu totals, fees below 100 ETB and version/expiry checks.
+`npm.cmd --prefix backend run delivery:configure` configures explicit local values;
+no operational drop-offs or fees are seeded. Order creation remains unavailable.
+The empty root `server.js` and legacy JSON files are
 left intact; they are not this server.
 
 ## Requirements
