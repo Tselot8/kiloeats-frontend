@@ -134,11 +134,14 @@ test('PostgreSQL-backed menu ownership, concurrency and creation receipts', asyn
     assert.deepEqual((await (await staffA.request(`${path(a)}/${current.id}`)).json()).item,current);
   });
   await t.test('creation receipt stays original after edits; reconciliation returns current canonical state', async () => {
-    const initial=(await (await operation(creationKey)).json()).item;
+    // This fixture must not depend on which edit/archive won the preceding race.
+    const receiptKey=randomUUID(); creationKey=receiptKey;
+    const created=await create(staffA,a,receiptKey); assert.equal(created.status,201);
+    const initial=(await created.json()).item;
     const updated=(await (await edit(initial,{name:'Changed after creation'})).json()).item;
-    assert.equal((await (await create(staffA,a,creationKey)).json()).item.name,fields.name);
-    assert.equal((await (await operation(creationKey)).json()).item.name,updated.name);
-    await archive(updated); assert.equal((await (await operation(creationKey)).json()).item.archived,true);
+    assert.equal((await (await create(staffA,a,receiptKey)).json()).item.name,fields.name);
+    assert.equal((await (await operation(receiptKey)).json()).item.name,updated.name);
+    await archive(updated); assert.equal((await (await operation(receiptKey)).json()).item.archived,true);
     assert.equal((await operation(randomUUID())).status,404);
   });
   await t.test('creation and receipt roll back together, with the same key usable after a confirmed failure', async () => {

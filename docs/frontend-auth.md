@@ -2,7 +2,7 @@
 
 Signup, login, logout and session identity now use the Milestone 15 backend.
 Browsing/cart now use the [public PostgreSQL catalog](../backend/docs/public-catalog.md);
-order submission, student orders and merchant
+student history, cancellation and merchant
 incoming-order management do not have live services. Verified students can review
 [configured delivery quotations](../backend/docs/delivery-quotes.md) without placing an order. Student requests and admin review
 use the [Milestone 21 verification service](../backend/docs/student-verification.md),
@@ -103,9 +103,10 @@ HTTPS/browser-cookie and reverse-proxy behavior have **not been verified** here.
 
 | Area | Real session behavior | Isolated harness |
 | --- | --- | --- |
-| Browse/menu/cart | Public PostgreSQL catalog, approved campus coverage and source/versioned cart; delivery quote entry, no order submission | Separate demo catalog and demo cart only |
+| Browse/menu/cart | Public PostgreSQL catalog, approved campus coverage and source/versioned cart; verified-student quote/submission entry with private receipts | Separate demo catalog and demo cart only |
 | `/account` | Students only; persistent own requests/history, rejection and resubmission; deliberate identity refresh | Synthetic verification states/submission |
-| `/checkout` | Guests log in; unverified students get guidance; verified students review configured backend destinations/quotes; order submission disabled; other roles denied | Verified synthetic checkout only, separate IDs/service |
+| `/checkout` | Guests log in; unverified students get guidance; verified students review configured backend destinations/quotes and submit once for a private receipt; other roles denied | Verified synthetic checkout only, separate IDs/service |
+| `/checkout/recovery`, `/checkout/receipt/:reference` | Active students reconcile/read owned backend results, including after verification revocation; other roles denied | Backend services are never called |
 | `/student/orders/*` | Students see service unavailable; other roles denied | Owned in-memory demo orders |
 | `/profile` | Authorized staff use the new backend; multiple memberships require explicit selection | Intercepted legacy profile fixture |
 | `/`, `/edit-menu` | Authorized staff manage individual backend items; explicit selection, versions and creation recovery | Intercepted legacy whole-menu fixtures |
@@ -118,7 +119,7 @@ server checks enforce transactional ownership for profiles and menus. Public
 catalog reads expose approved covered businesses only. Other business endpoints
 remain unavailable. No Render requests
 are needed or sent by real sessions. No real verification upload,
-email verification, enrollment guarantee, order submission or payment is introduced.
+email verification, enrollment guarantee or payment processing is introduced.
 
 ## Isolated verification
 
@@ -160,3 +161,14 @@ in-memory harnesses with no normal-route/production role switch.
 Remaining limits: no production HTTPS/cookie/proxy validation, no physical-device
 or screen-reader audit, per-process rate limits need production/NAT review, and
 live incoming orders and private evidence services require separately authorized backend work.
+
+## Milestone 23 readiness
+
+Backend verified-student quote submission and owned receipts are now enabled,
+using migration 009 and the existing same-origin session/CSRF client arrangement.
+See [submission contract](../backend/docs/student-order-submission.md).
+Current active verified students may submit backend quotes; active students may
+read their owned receipt and reconcile an operation after verification changes.
+Guests and non-student roles are denied. Real student history, cancellation and
+merchant processing stay unavailable. Demo orders never accept backend IDs.
+No production approval policy or operational delivery configuration is enabled.

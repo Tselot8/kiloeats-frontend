@@ -142,14 +142,14 @@ try {
   // Simulate expiry in this run's disposable DB, never a real account/database.
   await db.query(`UPDATE sessions SET created_at = now() - interval '2 hours', last_seen_at = now() - interval '1 hour',
     idle_expires_at = now() - interval '30 minutes' WHERE user_id = (SELECT id FROM users WHERE email = 'synthetic.360@example.test')`);
-  await page.getByRole('button', { name: 'Refresh account' }).click();
+  await page.reload();
   await visible(page.getByRole('heading', { name: 'Log in required' }));
   assert.equal(await page.getByRole('heading', { name: 'Synthetic Student 360' }).count(), 0);
   report.checks.push('expired session clears cached account and fails closed');
   await page.goto(origin + '/login'); await login('synthetic.360@example.test');
   await visible(page.getByRole('heading', { name: 'Account & verification' }));
   await db.query("UPDATE users SET account_status = 'disabled' WHERE email = 'synthetic.360@example.test'");
-  await page.getByRole('button', { name: 'Refresh account' }).click();
+  await page.reload();
   await visible(page.getByRole('heading', { name: 'Log in required' }));
   report.checks.push('revoked session clears cached account');
   await page.goto(origin + '/login'); await login('synthetic.390@example.test');
@@ -163,7 +163,9 @@ try {
   await visible(page.getByRole('heading', { name: 'Synthetic Student 390' }));
   report.checks.push('actual backend outage differs from guest and recovers read-only');
   await page.route('**/auth/me', (route) => route.fulfill({ json: { status: 'ready', role: 'admin' } }));
-  await page.getByRole('button', { name: 'Refresh account' }).click();
+  // Trigger the identity read directly. Verification refresh can itself reload
+  // identity before Playwright clicks the button, legitimately unmounting it.
+  await page.reload();
   await visible(page.getByRole('heading', { name: 'Identity unavailable' }));
   await page.unroute('**/auth/me');
   await page.getByRole('button', { name: 'Retry identity check' }).click();
@@ -180,10 +182,11 @@ try {
   await db.query("UPDATE student_profiles SET verification_status = 'verified' WHERE user_id = (SELECT id FROM users WHERE email = 'synthetic.390@example.test')");
   await page.goto(origin + '/checkout');
   await visible(page.getByRole('heading', { name: 'Review delivery quote' }));
-  assert.equal(await page.getByRole('button',{name:'Order submission unavailable',exact:true}).isDisabled(),true);
+  assert.equal(await page.getByRole('heading',{name:'Recipient and handoff',exact:true}).count(),0);
+  assert.equal((await db.query('SELECT count(*) FROM student_orders')).rows[0].count,'0');
   await page.goto(origin + '/student/orders');
   await visible(page.getByRole('heading', { name: 'Student orders unavailable' }));
-  report.checks.push('real verified identity cannot enable demo/live operational services');
+  report.checks.push('real verified identity cannot enable demo services or submit without a configured reviewed quote; history remains unavailable');
   await logout();
 
   for (const [email, heading, paths] of [

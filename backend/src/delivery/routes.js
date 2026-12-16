@@ -20,7 +20,7 @@ export function quoteTotals(items,feeMinor){
   const total=subtotal+BigInt(feeMinor);if(total>BigInt(Number.MAX_SAFE_INTEGER)||quantity>BigInt(Number.MAX_SAFE_INTEGER))throw invalid();
   return{subtotalMinor:Number(subtotal),deliveryFeeMinor:feeMinor,totalMinor:Number(total)};
 }
-async function authorized(pool,req,verified,write,operation){
+export async function withStudentTransaction(pool,req,verified,write,operation){
   const client=await pool.connect();try{
     await client.query('BEGIN');const userId=req.auth.session.user_id;
     const {rows:[user]}=await client.query('SELECT role,account_status FROM users WHERE id=$1 FOR SHARE',[userId]);
@@ -38,7 +38,7 @@ async function restaurantContext(client,id,campusId){
   const {rows:[coverage]}=await client.query('SELECT coverage_version FROM restaurant_campuses WHERE restaurant_id=$1 AND campus_id=$2 FOR SHARE',[id,campusId]);
   if(!coverage)throw new ApiError(409,'CAMPUS_NOT_SERVED','This restaurant does not serve that campus.');return{restaurant,coverage};
 }
-async function readQuote(client,id,studentId,profile){
+export async function readQuote(client,id,studentId,profile){
   const {rows:[q]}=await client.query('SELECT *,expires_at<=clock_timestamp() AS expired FROM delivery_quotes WHERE id=$1 AND student_id=$2',[id,studentId]);
   if(!q)throw new ApiError(404,'QUOTE_NOT_FOUND','This quote is unavailable for the current student.');
   const {rows}=await client.query('SELECT item_id,name,quantity,unit_price_minor,item_version FROM delivery_quote_items WHERE quote_id=$1 ORDER BY item_id',[id]);
@@ -65,7 +65,7 @@ export function createDeliveryRouter({pool,auth,config}){
   router.options([root+'/destinations',root+'/quotes',root+'/quotes/:quoteId'],origin);
   router.get(root+'/destinations',...student,async(req,res)=>{
     if(!keys(req.query,['restaurantId','campusId'])||!uuid(req.query.restaurantId)||typeof req.query.campusId!=='string'||req.query.campusId.length>80)throw invalid();
-    const result=await authorized(pool,req,false,false,async client=>{
+    const result=await withStudentTransaction(pool,req,false,false,async client=>{
       await restaurantContext(client,req.query.restaurantId,req.query.campusId);
       const {rows}=await client.query(`SELECT d.id,d.name,d.campus_id,d.version,c.version AS config_version FROM campus_dropoffs d JOIN restaurant_delivery_configs c ON c.dropoff_id=d.id AND c.campus_id=d.campus_id
         WHERE c.restaurant_id=$1 AND d.campus_id=$2 AND d.is_active AND c.is_active ORDER BY lower(d.name),d.id FOR SHARE OF d,c`,[req.query.restaurantId,req.query.campusId]);
@@ -74,7 +74,7 @@ export function createDeliveryRouter({pool,auth,config}){
   });
   router.post(root+'/quotes',...verified,csrfProtection,async(req,res)=>{
     if(!req.is('application/json'))throw new ApiError(415,'JSON_REQUIRED','Send application/json.');const input=parseQuoteCommand(req.body);
-    const result=await authorized(pool,req,true,true,async(client,studentId,profile)=>{
+    const result=await withStudentTransaction(pool,req,true,true,async(client,studentId,profile)=>{
       const {restaurant,coverage}=await restaurantContext(client,input.restaurantId,input.campusId);
       const {rows:[dropoff]}=await client.query('SELECT id,name,version FROM campus_dropoffs WHERE id=$1 AND campus_id=$2 AND is_active FOR SHARE',[input.dropoffId,input.campusId]);
       const {rows:[delivery]}=await client.query('SELECT id,version,fee_minor FROM restaurant_delivery_configs WHERE restaurant_id=$1 AND dropoff_id=$2 AND campus_id=$3 AND is_active FOR SHARE',[input.restaurantId,input.dropoffId,input.campusId]);
@@ -90,7 +90,7 @@ export function createDeliveryRouter({pool,auth,config}){
   });
   router.get(root+'/quotes/:quoteId',...verified,async(req,res)=>{
     if(!uuid(req.params.quoteId)||Object.keys(req.query).length)throw new ApiError(404,'QUOTE_NOT_FOUND','Quote unavailable.');
-    res.json({quote:await authorized(pool,req,true,false,(client,id,profile)=>readQuote(client,req.params.quoteId,id,profile))});
+    res.json({quote:await withStudentTransaction(pool,req,true,false,(client,id,profile)=>readQuote(client,req.params.quoteId,id,profile))});
   });
   return router;
 }

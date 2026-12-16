@@ -8,11 +8,11 @@ Milestone 18 adds [owned menu items](docs/restaurant-menus.md), durable creation
 and versioned archival. Milestone 19 adds [public campus/restaurant/menu reads](docs/public-catalog.md),
 with approved coverage and a separately versioned frontend cart. Milestone 20 adds
 [admin restaurant decisions and staff access](docs/admin-restaurant-access.md), with
-version checks and atomic append-only audit. Milestone 21 adds [student verification requests and review](docs/student-verification.md), with persistent attempts/history and disabled-by-default approval. Evidence collection, orders and payments remain unavailable. Frontend demos and the legacy merchant
+version checks and atomic append-only audit. Milestone 21 adds [student verification requests and review](docs/student-verification.md), with persistent attempts/history and disabled-by-default approval. Evidence collection, merchant processing and payments remain unavailable. Frontend demos and the legacy merchant
 service remain unchanged. Milestone 22 adds [local delivery configuration and student quotations](docs/delivery-quotes.md)
 with authoritative menu totals, fees below 100 ETB and version/expiry checks.
 `npm.cmd --prefix backend run delivery:configure` configures explicit local values;
-no operational drop-offs or fees are seeded. Order creation remains unavailable.
+no operational drop-offs or fees are seeded. Milestone 23 adds [verified-student submission and private durable receipts](docs/student-order-submission.md). Merchant processing, history integration and cancellation remain unavailable.
 The empty root `server.js` and legacy JSON files are
 left intact; they are not this server.
 
@@ -218,3 +218,14 @@ and immutability, local provisioning and actual backend restart persistence. App
 See [admin setup/contracts](docs/admin-restaurant-access.md) for `test:frontend-admin`.
 
 See [frontend contract mapping and next milestones](docs/contracts.md).
+
+## Milestone 23 readiness
+
+Backend verified-student quote submission and owned receipts are now enabled,
+using migration 009 and the existing same-origin session/CSRF client arrangement.
+See [submission contract](docs/student-order-submission.md).
+Current active verified students may submit backend quotes; active students may
+read their owned receipt and reconcile an operation after verification changes.
+Guests and non-student roles are denied. Real student history, cancellation and
+merchant processing stay unavailable. Demo orders never accept backend IDs.
+No production approval policy or operational delivery configuration is enabled.

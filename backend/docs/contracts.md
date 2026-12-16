@@ -24,7 +24,7 @@ with current permissions, independent versions and transactional append-only aud
 | Admin | Active locally provisioned role, checked again in every restaurant-access transaction. Pending-only restaurant decisions and explicit membership changes are versioned/audited. No public role selection, admin seed, bootstrap password or public role assignment. Student review uses separate versioned endpoints and a disabled-by-default approval policy. |
 | Campus service coverage | `restaurant_campuses` joins restaurants to agreed campuses. Public reads now require both approval and coverage and exclude archived foods; unavailable items remain labeled. |
 | Verified demo checkout | Still an isolated in-memory simulation. Real order eligibility needs server session, active student, enrollment verification and authoritative catalog/quote checks. No order/payment tables are added here. |
-| Backend delivery quotation | Milestone 22 adds configured active campus drop-offs/restaurant fees, canonical quote items, owner binding, configuration versions and 10-minute expiry. No recipient/contact fields or order tables. Real order submission remains unavailable. |
+| Backend delivery quotation | Milestone 22 adds configured active campus drop-offs/restaurant fees, canonical quote items, owner binding, configuration versions and 10-minute expiry. Quotes hold no recipient/contact fields. Milestone 23 adds separate private order snapshots and idempotent submission records; receipts are owned, with no history list or merchant integration. |
 
 `users.role` represents one primary platform role, matching the current frontend
 union. Composite role foreign keys keep profile/membership types consistent.
@@ -63,3 +63,14 @@ frontend fixtures and from the remote service.
 
 These are sequencing proposals, not new endpoints or policy decisions. Operational
 delivery, privacy, account provisioning and verification rules still need agreement.
+
+## Milestone 23 readiness
+
+Backend verified-student quote submission and owned receipts are now enabled,
+using migration 009 and the existing same-origin session/CSRF client arrangement.
+See [submission contract](student-order-submission.md).
+Current active verified students may submit backend quotes; active students may
+read their owned receipt and reconcile an operation after verification changes.
+Guests and non-student roles are denied. Real student history, cancellation and
+merchant processing stay unavailable. Demo orders never accept backend IDs.
+No production approval policy or operational delivery configuration is enabled.

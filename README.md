@@ -8,9 +8,9 @@ cart. Separate isolated harnesses retain demo browsing, cart and verified synthe
 signup/login/logout and identity are connected to the local session backend.
 Restaurant staff can view/edit approved assigned profiles and individual menu items through the new backend.
 Admins can review existing restaurant records and assign/revoke eligible staff memberships.
-Student verification requests, history and admin decisions are now persisted; enrollment approval is disabled by default. Verified students can review explicitly configured delivery quotations. Evidence upload, order submission and incoming orders remain unavailable.
+Student verification requests, history and admin decisions are now persisted; enrollment approval is disabled by default. Verified students can review explicitly configured delivery quotations. Verified students can submit accepted backend quotes and retrieve durable private receipts. Evidence upload, merchant processing and real order history remain unavailable.
 
-## Local backend, authentication, profiles, menus, browsing and admin access (Milestones 14–22)
+## Local backend, authentication, profiles, menus, browsing and admin access (Milestones 14–23)
 
 The separate [backend setup guide](backend/README.md) documents the new local-only
 Express/pg API, PostgreSQL migrations, synthetic disabled-account seeds, Windows
@@ -40,6 +40,11 @@ The [Milestone 22 delivery contract](backend/docs/delivery-quotes.md) documents 
 local drop-off/fee configuration, verified-student quotations, 10-minute expiry,
 version invalidation and read-only checking. Run `npm.cmd --prefix backend run db:migrate`
 before starting the backend. No operational destinations or fees are seeded.
+
+The [Milestone 23 submission contract](backend/docs/student-order-submission.md) documents
+verified-student submission, transaction locks, idempotent operation keys, durable
+private receipts and read-only uncertain-outcome recovery. Apply migration 009
+before starting the server. Delivery details are never stored in browser storage.
 
 ## Prerequisites
 
@@ -132,7 +137,9 @@ routes so direct links and refreshes work.
 | `/browse?campus=<id>` | Approved PostgreSQL restaurant discovery with URL-based campus selection. |
 | `/restaurant/:restaurantId?campus=<id>` | Current approved restaurant menu, configured campus coverage, availability and campus-preserving return link. |
 | `/cart` | Single-restaurant/campus backend-catalog cart, current-data rechecks, source/versioned persistence and an entry to delivery quotation. |
-| `/checkout` | Verified students select configured destinations and review expiring backend quotations; order submission disabled. The isolated role harness keeps its separate synthetic checkout/receipt. |
+| `/checkout` | Verified students select configured destinations and review expiring backend quotations and submit once for a durable cash-on-delivery receipt. The isolated role harness keeps its separate synthetic checkout/receipt. |
+| `/checkout/recovery` | Owned read-only reconciliation of a saved uncertain backend operation; no automatic mutation retries. |
+| `/checkout/receipt/:reference` | Persistent owned backend receipt, item/destination snapshots, initial Pending status and unpaid cash-on-delivery total. |
 | `/student/orders` | Student-only in-memory demo order history; all student verification states may view their own existing orders. |
 | `/student/orders/:orderReference` | Owned demo receipt/progress and Pending-only cancellation; another student's order is unavailable. |
 | `/account` | Student account and verification status; student identity required. |
@@ -471,7 +478,8 @@ isolated test providers retain their fully intercepted demo behavior.
 | --- | --- | --- | --- | --- |
 | `/browse`, `/restaurant/:id`, `/cart`, `/login`, `/signup` | Public | Public | Public | Public |
 | `/account` | Login required | Allowed | Denied | Denied |
-| `/checkout` | Login required, cart preserved | Unverified: guidance; verified: backend quotation only, no order submission | Denied | Denied |
+| `/checkout` | Login required, cart preserved | Unverified: guidance; verified: configured backend quote review and durable submission/receipt | Denied | Denied |
+| `/checkout/recovery`, `/checkout/receipt/:reference` | Login required | Owned backend results; verification not required for existing receipts | Denied | Denied |
 | `/student/orders`, `/student/orders/:orderReference` | Login required | Service unavailable | Denied | Denied |
 | `/profile` | Login required | Denied | New backend profile; approved membership/restaurant required | Denied |
 | `/`, `/edit-menu` | Login required | Denied | Backend menu; explicit restaurant selection and current ownership | Denied |
@@ -488,8 +496,8 @@ Real sessions cannot mount those legacy components or call that service.
 
 The student account page shows Not submitted, Pending, Verified, and Rejected,
 including recorded history, rejection reasons and versioned resubmission requests. Only
-verified student identity may open the isolated checkout simulation; no state
-connects live checkout or enables a real order. University-email verification and manual
+verified student identity may submit a reviewed, valid backend quote. The isolated
+checkout simulation remains separate and never accepts backend IDs. University-email verification and manual
 student-ID review are **proposals**: no approved domains, enrollment guarantee,
 review timeframe, upload endpoint, or email ownership flow is invented. Email
 control alone does not establish current enrollment. Requests and review history are
@@ -627,6 +635,9 @@ duplicate or uncertain writes. There is no backend implementation in this milest
 
 ## Verified-student demo checkout (Milestone 12)
 
+This section describes only the isolated simulation. Current backend submission
+and durable receipts are documented in Milestone 23 below.
+
 - From a populated cart, choose **Review demo checkout**. Guests get a safe
   `/login?returnTo=%2Fcheckout` recovery link without losing the cart; unverified
   students get account/verification guidance; staff/admin are denied. Denied
@@ -673,7 +684,8 @@ duplicate or uncertain writes. There is no backend implementation in this milest
   future model, not an operating service or payment collection in this demo.
 - Fixture controls and the checkout service/evidence are absent from production.
   Role parameters, local-storage edits and Vite configuration cannot enable a
-  live checkout. Authentication/verification remain unavailable in normal use.
+  demo checkout. Normal authentication, verification requests and backend submission
+  use separate services; fixture controls cannot enable them.
 
 Before live ordering, define approved drop-offs and handoff/contact rules,
 operational distance bands and fee quotation/expiry policy (fees strictly below
@@ -744,3 +756,21 @@ transitions and trusted timestamps, durable receipt snapshots and private
 delivery-data storage/retention, atomic versioned acceptance/cancellation,
 durable idempotency and scoped outcome lookup. Delivery fees/drop-offs and
 verification policies remain undecided; this milestone supplies no backend.
+
+## Persistent order submission (Milestone 23)
+
+Verified students can submit a reviewed, unexpired backend quote once at `/checkout`.
+The restaurant delivers and collects cash on delivery; submission does not collect
+payment. The server revalidates eligibility, approval, coverage, catalog and fee
+versions transactionally. Identical operation keys return the same receipt and
+one quote creates at most one order. Refresh/restart preserves owned receipts.
+
+Personal input stays in memory until submitted and is then saved only in the
+private order. Owner-scoped sessionStorage holds only opaque recovery IDs, never
+recipient/contact/instructions. Uncertain writes require read-only recovery, not
+automatic retries. Confirmed success clears only the submitted cart version; newer
+cart changes are preserved. Real history, cancellation and merchant processing
+remain unavailable. Separate synthetic checkout/history remain isolated. See the
+[contract](backend/docs/student-order-submission.md) for recovery limitations,
+retention decisions and commands. No operational destinations/fees or production
+verification policy are enabled.

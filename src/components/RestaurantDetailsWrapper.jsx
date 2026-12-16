@@ -34,7 +34,7 @@ const RestaurantDetailsWrapper = ({ service }) => {
         </div>}
         {data.state === 'unavailable' && <div className="menu-state"><h3>Demo menu unavailable</h3><p>This sample menu is unavailable. Return to the restaurants list to explore another kitchen.</p></div>}
         {data.state === 'ready' && <section aria-labelledby="student-food-heading">
-          <div className="student-results-heading"><h3 id="student-food-heading">{isolated ? 'Sample menu' : 'Menu'} for {data.campus.name}</h3><p>{isolated ? 'Illustrative prices in ETB' : 'Current food prices in ETB; checkout unavailable'}</p></div>
+          <div className="student-results-heading"><h3 id="student-food-heading">{isolated ? 'Sample menu' : 'Menu'} for {data.campus.name}</h3><p>{isolated ? 'Illustrative prices in ETB' : 'Current food prices in ETB; verified checkout requires delivery configuration'}</p></div>
           {!isolated && <button type="button" className="button-secondary" onClick={() => { headingRef.current?.focus(); retry(); }}>Refresh menu</button>}
           {data.items.length === 0 ? <div className="menu-state"><h4>No food listed yet</h4><p>{isolated ? 'This restaurant’s sample menu is empty. Try another demo restaurant.' : 'This restaurant has no active food items listed. Return to restaurants to explore another menu.'}</p></div> : <div className="student-food-grid">
             {data.items.map((item) => <article key={item.id} className={`student-food-card${item.available ? '' : ' student-food-unavailable'}`}>
