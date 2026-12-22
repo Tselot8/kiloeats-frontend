@@ -37,8 +37,9 @@ operation UUIDs, owner/context IDs, restaurant and destination name snapshots,
 item names/images/quantities/unit prices/line totals, food subtotal, delivery
 fee and final total in integer ETB minor units, `currency: "ETB"`, delivery
 details, `createdAt`, and one initial `Pending` history entry. Payment method is
-`cash-on-delivery`, `paymentCollected: false`. Submission does not collect money
-or integrate merchant fulfillment. Ready/delivered states are not added here.
+`cash-on-delivery`, `paymentCollected: false`. Submission does not collect money. Milestone 24 connects separate staff fulfillment
+transitions; new creation starts Pending, while idempotent replay returns the same
+order with its current status/history.
 
 `GET /api/student/orders/:reference` returns the same owned `{receipt}` even
 after quote expiry or backend restart. Missing and cross-student references
@@ -80,7 +81,8 @@ unexpired quotes and valid delivery input. No write retries occur. Confirmed
 failure preserves the draft and cart; invalid/used quotes require a new quote.
 Uncertain responses navigate to `/checkout/recovery` for read-only checks.
 `/checkout/receipt/:reference` survives reload/restart without demo services.
-No real history, cancellation or merchant processing is connected.
+Real student history and cancellation remain disconnected; staff processing is
+connected separately in Milestone 24.
 
 Recipient name, contact phone and instructions stay in memory before submission
 and are stored only in the private database order afterward. They are not placed
@@ -121,3 +123,12 @@ git diff --check
 Tests and the browser script create guarded disposable PostgreSQL clusters and
 synthetic accounts/configuration. They never load an operational database,
 contact legacy services, create real people or enable production fixtures.
+
+## Current receipt lifecycle (Milestone 24)
+
+Owned receipt/reconciliation reads now add `version` and return current status
+and history, with `{status,previousStatus,reason,version,at}` entries. Initial
+Pending is followed only by versioned staff transitions. Immutable item/financial/
+delivery snapshots and `paymentCollected:false` are unchanged. See the
+[restaurant contract](restaurant-orders.md). Real history-list and cancellation
+integration remain unavailable.

@@ -8,11 +8,11 @@ Milestone 18 adds [owned menu items](docs/restaurant-menus.md), durable creation
 and versioned archival. Milestone 19 adds [public campus/restaurant/menu reads](docs/public-catalog.md),
 with approved coverage and a separately versioned frontend cart. Milestone 20 adds
 [admin restaurant decisions and staff access](docs/admin-restaurant-access.md), with
-version checks and atomic append-only audit. Milestone 21 adds [student verification requests and review](docs/student-verification.md), with persistent attempts/history and disabled-by-default approval. Evidence collection, merchant processing and payments remain unavailable. Frontend demos and the legacy merchant
+version checks and atomic append-only audit. Milestone 21 adds [student verification requests and review](docs/student-verification.md), with persistent attempts/history and disabled-by-default approval. Evidence collection and payment collection remain unavailable. Frontend demos and the legacy merchant
 service remain unchanged. Milestone 22 adds [local delivery configuration and student quotations](docs/delivery-quotes.md)
 with authoritative menu totals, fees below 100 ETB and version/expiry checks.
 `npm.cmd --prefix backend run delivery:configure` configures explicit local values;
-no operational drop-offs or fees are seeded. Milestone 23 adds [verified-student submission and private durable receipts](docs/student-order-submission.md). Merchant processing, history integration and cancellation remain unavailable.
+no operational drop-offs or fees are seeded. Milestone 23 adds [verified-student submission and private durable receipts](docs/student-order-submission.md). Milestone 24 connects owned restaurant processing; student history integration and cancellation remain unavailable.
 The empty root `server.js` and legacy JSON files are
 left intact; they are not this server.
 
@@ -226,6 +226,16 @@ using migration 009 and the existing same-origin session/CSRF client arrangement
 See [submission contract](docs/student-order-submission.md).
 Current active verified students may submit backend quotes; active students may
 read their owned receipt and reconcile an operation after verification changes.
-Guests and non-student roles are denied. Real student history, cancellation and
-merchant processing stay unavailable. Demo orders never accept backend IDs.
+Guests and non-student roles are denied. Real student history and cancellation stay unavailable; restaurant processing is connected in Milestone 24. Demo orders never accept backend IDs.
 No production approval policy or operational delivery configuration is enabled.
+
+## Milestone 24 readiness
+
+Real authorized staff can now use `/orders` with explicit restaurant selection,
+bounded pagination, private fulfillment snapshots and Pending -> Accepted -> Ready
+-> Delivered or Pending -> Declined. Decline needs a reason; delivery needs an
+explicit handoff confirmation and never records payment. All writes use current
+permissions, CSRF and version checks with atomic append-only status history.
+Student receipt reads reflect current status while preserving original snapshots.
+Real student history/cancellation and payment controls remain unavailable. Apply
+migration 010. See [restaurant order contract](docs/restaurant-orders.md).

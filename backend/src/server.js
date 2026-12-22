@@ -12,6 +12,7 @@ import { createAdminRestaurantRouter } from './admin/restaurants.js';
 import { createVerificationRouter } from './verification/routes.js';
 import { loadVerificationPolicy } from './verification/policy.js';
 import { createDeliveryRouter } from './delivery/routes.js';
+import { createRestaurantOrderRouter } from './orders/restaurant.js';
 import { createStudentOrderRouter } from './orders/submission.js';
 
 try {
@@ -27,7 +28,8 @@ try {
   const verification = createVerificationRouter({ pool, auth, config: authConfig, policy });
   const delivery = createDeliveryRouter({pool,auth,config:authConfig});
   const studentOrders = createStudentOrderRouter({pool,auth,config:authConfig});
-  const app = createApp({ auth, profiles, menus, catalog, adminRestaurants, verification, delivery, studentOrders, checkReadiness: () => databaseReady(pool), reportError: (message) => console.error(message) });
+  const restaurantOrders = createRestaurantOrderRouter({pool,auth,config:authConfig});
+  const app = createApp({ auth, profiles, menus, catalog, adminRestaurants, verification, delivery, studentOrders, restaurantOrders, checkReadiness: () => databaseReady(pool), reportError: (message) => console.error(message) });
   const server = app.listen(config.port, config.host, () => console.log(`KiloEats API listening on http://${config.host}:${config.port}`));
   server.on('error', () => { console.error('Unable to start HTTP server.'); process.exitCode = 1; void pool.end(); });
   let stopping = false;

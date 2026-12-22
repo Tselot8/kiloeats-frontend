@@ -1,4 +1,5 @@
 import express from 'express';
+import { orderSnapshots } from './snapshots.js';
 import { createHash } from 'node:crypto';
 import { ApiError } from '../auth/errors.js';
 import { uuid } from '../auth/validation.js';
@@ -18,16 +19,9 @@ export function parseOrderSubmission(body){
 const lockKey=(studentId,operationKey)=>`order-submission:${studentId}:${operationKey}`;
 export async function ownedReceipt(client,studentId,{reference,orderId}={}){
   const {rows:[row]}=await client.query(`SELECT o.*,s.operation_key FROM student_orders o JOIN student_order_submissions s ON s.order_id=o.id AND s.student_id=o.student_id
-    WHERE o.student_id=$1 AND ${reference?'o.public_reference=$2':'o.id=$2'}`,[studentId,reference||orderId]);
+    WHERE o.student_id=$1 AND ${reference?'o.public_reference=$2':'o.id=$2'} FOR SHARE OF o`,[studentId,reference||orderId]);
   if(!row)throw new ApiError(404,'ORDER_NOT_FOUND','This receipt is unavailable for the current student.');
-  const {rows:items}=await client.query('SELECT item_id,name,image_url,quantity,unit_price_minor,line_total_minor FROM student_order_items WHERE order_id=$1 ORDER BY item_id',[row.id]);
-  const {rows:history}=await client.query('SELECT status,recorded_at FROM student_order_status_history WHERE order_id=$1 ORDER BY recorded_at,id',[row.id]);
-  return{source:'backend',schemaVersion:1,reference:row.public_reference,studentId:row.student_id,quoteId:row.quote_id,operationKey:row.operation_key,
-    restaurantId:row.restaurant_id,restaurantName:row.restaurant_name,campusId:row.campus_id,dropoff:{id:row.dropoff_id,name:row.dropoff_name},
-    delivery:{recipientName:row.recipient_name,contactPhone:row.contact_phone,handoffInstructions:row.handoff_instructions},
-    items:items.map(item=>({itemId:item.item_id,name:item.name,image:item.image_url,quantity:Number(item.quantity),unitPriceMinor:item.unit_price_minor,lineTotalMinor:Number(item.line_total_minor)})),
-    subtotalMinor:Number(row.subtotal_minor),deliveryFeeMinor:row.fee_minor,totalMinor:Number(row.total_minor),currency:'ETB',status:row.status,paymentMethod:row.payment_method,paymentCollected:false,
-    createdAt:row.created_at.toISOString(),statusHistory:history.map(item=>({status:item.status,at:item.recorded_at.toISOString()}))};
+  return(await orderSnapshots(client,[row]))[0];
 }
 export function createStudentOrderRouter({pool,auth,config}){
   const router=express.Router(),origin=trustedOrigins(config,['GET','POST']),student=[origin,auth.loadSession,requireStudent],verified=[origin,auth.loadSession,requireVerifiedStudent];

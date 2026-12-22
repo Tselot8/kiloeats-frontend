@@ -13,6 +13,7 @@ import { createPool } from '../src/db.js';
 import { migrate } from '../src/migrations.js';
 import { loadAuthConfig } from '../src/auth/config.js';
 import { createAuth } from '../src/auth/http.js';
+import { createRestaurantOrderRouter } from '../src/orders/restaurant.js';
 import { createApp } from '../src/app.js';
 import { createProfileRouter } from '../src/restaurants/profile.js';
 import { createMenuRouter } from '../src/restaurants/menu.js';
@@ -40,7 +41,7 @@ try {
   const shiro = items.find(item => item.name === 'Synthetic Shiro').id;
   await provisionAccount(db, config, { action: 'create-staff', name: 'Synthetic Catalog Staff', email: 'catalog.browser.staff@example.test', password, restaurantId: a });
   const authConfig = loadAuthConfig({ TRUSTED_ORIGINS: origin, SESSION_COOKIE_SECURE: 'false' }, 'test'), auth = createAuth({ pool, config: authConfig });
-  api = createApp({ delivery:createDeliveryRouter({pool,auth,config:authConfig}), verification:createVerificationRouter({pool,auth,config:authConfig}), auth, profiles: createProfileRouter({ pool, auth, config: authConfig }), menus: createMenuRouter({ pool, auth, config: authConfig }), catalog: createPublicCatalogRouter({ pool, config: authConfig }), adminRestaurants: createAdminRestaurantRouter({ pool, auth, config: authConfig }), checkReadiness: async () => true }).listen(apiPort,'127.0.0.1');await once(api,'listening');
+  api = createApp({restaurantOrders:createRestaurantOrderRouter({pool,auth,config:authConfig}), delivery:createDeliveryRouter({pool,auth,config:authConfig}), verification:createVerificationRouter({pool,auth,config:authConfig}), auth, profiles: createProfileRouter({ pool, auth, config: authConfig }), menus: createMenuRouter({ pool, auth, config: authConfig }), catalog: createPublicCatalogRouter({ pool, config: authConfig }), adminRestaurants: createAdminRestaurantRouter({ pool, auth, config: authConfig }), checkReadiness: async () => true }).listen(apiPort,'127.0.0.1');await once(api,'listening');
   vite = await createServer({ root:fileURLToPath(new URL('../../',import.meta.url)),logLevel:'silent',server:{host:'127.0.0.1',port:frontPort,strictPort:true,
     proxy:{'^/auth(?:/|$)':{target:`http://127.0.0.1:${apiPort}`,changeOrigin:false},'^/api(?:/|$)':{target:`http://127.0.0.1:${apiPort}`,changeOrigin:false}}} });await vite.listen();
   browser = await chromium.launch({channel:'msedge',headless:true});

@@ -14,6 +14,7 @@ import { createPool } from '../src/db.js';
 import { migrate } from '../src/migrations.js';
 import { loadAuthConfig } from '../src/auth/config.js';
 import { createAuth } from '../src/auth/http.js';
+import { createRestaurantOrderRouter } from '../src/orders/restaurant.js';
 import { createApp } from '../src/app.js';
 import { createProfileRouter } from '../src/restaurants/profile.js';
 import { createMenuRouter } from '../src/restaurants/menu.js';
@@ -35,7 +36,7 @@ try{
   const staff=await provisionAccount(db,config,{action:'create-staff',name:'Synthetic Existing Staff',email:'access.browser.staff@example.test',password});
   const frontPort=await freePort(),apiPort=await freePort(),origin=`http://127.0.0.1:${frontPort}`;
   const authConfig=loadAuthConfig({TRUSTED_ORIGINS:origin,SESSION_COOKIE_SECURE:'false'},'test'),auth=createAuth({pool,config:authConfig});
-  api=createApp({delivery:createDeliveryRouter({pool,auth,config:authConfig}),verification:createVerificationRouter({pool,auth,config:authConfig}),auth,profiles:createProfileRouter({pool,auth,config:authConfig}),menus:createMenuRouter({pool,auth,config:authConfig}),catalog:createPublicCatalogRouter({pool,config:authConfig}),adminRestaurants:createAdminRestaurantRouter({pool,auth,config:authConfig}),checkReadiness:async()=>true}).listen(apiPort,'127.0.0.1');await once(api,'listening');
+  api=createApp({restaurantOrders:createRestaurantOrderRouter({pool,auth,config:authConfig}),delivery:createDeliveryRouter({pool,auth,config:authConfig}),verification:createVerificationRouter({pool,auth,config:authConfig}),auth,profiles:createProfileRouter({pool,auth,config:authConfig}),menus:createMenuRouter({pool,auth,config:authConfig}),catalog:createPublicCatalogRouter({pool,config:authConfig}),adminRestaurants:createAdminRestaurantRouter({pool,auth,config:authConfig}),checkReadiness:async()=>true}).listen(apiPort,'127.0.0.1');await once(api,'listening');
   vite=await createServer({root:fileURLToPath(new URL('../../',import.meta.url)),logLevel:'silent',server:{host:'127.0.0.1',port:frontPort,strictPort:true,proxy:{'^/auth(?:/|$)':{target:`http://127.0.0.1:${apiPort}`,changeOrigin:false},'^/api(?:/|$)':{target:`http://127.0.0.1:${apiPort}`,changeOrigin:false}}}});await vite.listen();browser=await chromium.launch({channel:'msedge',headless:true});
   const context=await browser.newContext();await context.route('**/*',async route=>{const url=new URL(route.request().url());if(['http:','https:'].includes(url.protocol)&&url.origin!==origin){report.externalRequests.push({origin:url.origin,path:url.pathname});await route.abort();}else await route.continue();});
   page=await context.newPage();page.on('pageerror',error=>report.pageErrors.push(error.message));page.on('request',request=>{if(new URL(request.url()).pathname.startsWith('/api/admin/')){if(request.method()==='GET')report.adminReads++;else if(request.method()==='POST')report.adminWrites++;}});

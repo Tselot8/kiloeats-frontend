@@ -1,22 +1,13 @@
 import { restaurantUuid } from './restaurantProfileClient.js';
-import { findCampus } from './studentBrowsing.js';
+import { validOrderSnapshot } from './orderSnapshot.js';
 import { validateOrderDelivery,publicOrderReference } from '../../shared/orderSubmission.js';
 export class OrderSubmissionError extends Error{
   constructor(code,{status=0,uncertain=false}={}){super('Order outcome could not be confirmed.');this.code=code;this.status=status;this.uncertain=uncertain;}
 }
 const malformed=()=>new OrderSubmissionError('MALFORMED_RESPONSE');
-const money=n=>Number.isSafeInteger(n)&&n>=0;
-const text=(s,max=500)=>typeof s==='string'&&s.trim().length>0&&[...s].length<=max;
 export function parseOwnedReceipt(data,studentId,expected={}){
-  const r=data?.receipt;
-  if(!r||r.source!=='backend'||r.schemaVersion!==1||!publicOrderReference(r.reference)||r.studentId!==studentId||!restaurantUuid(r.studentId)||!restaurantUuid(r.quoteId)||!restaurantUuid(r.operationKey)
-    ||expected.quoteId&&r.quoteId!==expected.quoteId||expected.operationKey&&r.operationKey!==expected.operationKey||expected.reference&&r.reference!==expected.reference
-    ||!restaurantUuid(r.restaurantId)||!text(r.restaurantName)||!findCampus(r.campusId)||!restaurantUuid(r.dropoff?.id)||!text(r.dropoff.name)||Object.keys(validateOrderDelivery(r.delivery).errors).length
-    ||r.status!=='Pending'||r.paymentMethod!=='cash-on-delivery'||r.paymentCollected!==false||r.currency!=='ETB'||!Number.isFinite(Date.parse(r.createdAt))
-    ||!Array.isArray(r.items)||!r.items.length||r.items.length>50||new Set(r.items.map(row=>row?.itemId)).size!==r.items.length||!money(r.subtotalMinor)||!money(r.deliveryFeeMinor)||r.deliveryFeeMinor>=10000||!money(r.totalMinor)
-    ||!Array.isArray(r.statusHistory)||r.statusHistory.length!==1||r.statusHistory[0]?.status!=='Pending'||r.statusHistory[0]?.at!==r.createdAt)throw malformed();
-  let sum=0n;for(const row of r.items){if(!restaurantUuid(row?.itemId)||!text(row.name)||typeof row.image!=='string'||row.image.length>2048||!Number.isSafeInteger(row.quantity)||row.quantity<1||!money(row.unitPriceMinor)||!money(row.lineTotalMinor)||BigInt(row.quantity)*BigInt(row.unitPriceMinor)!==BigInt(row.lineTotalMinor))throw malformed();sum+=BigInt(row.lineTotalMinor);}
-  if(sum!==BigInt(r.subtotalMinor)||sum+BigInt(r.deliveryFeeMinor)!==BigInt(r.totalMinor))throw malformed();return r;
+ const r=data?.receipt;
+ if(!validOrderSnapshot(r)||r.studentId!==studentId||!restaurantUuid(r.studentId)||!restaurantUuid(r.quoteId)||!restaurantUuid(r.operationKey)||expected.quoteId&&r.quoteId!==expected.quoteId||expected.operationKey&&r.operationKey!==expected.operationKey||expected.reference&&r.reference!==expected.reference)throw malformed();return r;
 }
 export function createOrderSubmissionClient({fetcher=(...args)=>fetch(...args),timeoutMs=10000}={}){
   let writing=false;

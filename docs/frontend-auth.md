@@ -110,7 +110,7 @@ HTTPS/browser-cookie and reverse-proxy behavior have **not been verified** here.
 | `/student/orders/*` | Students see service unavailable; other roles denied | Owned in-memory demo orders |
 | `/profile` | Authorized staff use the new backend; multiple memberships require explicit selection | Intercepted legacy profile fixture |
 | `/`, `/edit-menu` | Authorized staff manage individual backend items; explicit selection, versions and creation recovery | Intercepted legacy whole-menu fixtures |
-| `/orders` | Management remains unavailable before components mount | Fully intercepted merchant fixtures |
+| `/orders` | Approved assigned staff: paginated backend orders and versioned explicit status processing | Fully intercepted legacy merchant fixtures only |
 | `/admin?section=restaurants` | Current admins review existing restaurant records and explicitly assign/revoke staff; versioned durable audit | Separate in-memory synthetic restaurant/access reviews |
 | `/admin`, `/admin?section=students` | Persistent admin review; approval disabled unless explicit local-only policy and external attestation | In-memory synthetic student review service |
 
@@ -169,6 +169,16 @@ using migration 009 and the existing same-origin session/CSRF client arrangement
 See [submission contract](../backend/docs/student-order-submission.md).
 Current active verified students may submit backend quotes; active students may
 read their owned receipt and reconcile an operation after verification changes.
-Guests and non-student roles are denied. Real student history, cancellation and
-merchant processing stay unavailable. Demo orders never accept backend IDs.
+Guests and non-student roles are denied. Real student history and cancellation stay unavailable; restaurant processing is connected in Milestone 24. Demo orders never accept backend IDs.
 No production approval policy or operational delivery configuration is enabled.
+
+## Milestone 24 readiness
+
+Real authorized staff can now use `/orders` with explicit restaurant selection,
+bounded pagination, private fulfillment snapshots and Pending -> Accepted -> Ready
+-> Delivered or Pending -> Declined. Decline needs a reason; delivery needs an
+explicit handoff confirmation and never records payment. All writes use current
+permissions, CSRF and version checks with atomic append-only status history.
+Student receipt reads reflect current status while preserving original snapshots.
+Real student history/cancellation and payment controls remain unavailable. Apply
+migration 010. See [restaurant order contract](../backend/docs/restaurant-orders.md).

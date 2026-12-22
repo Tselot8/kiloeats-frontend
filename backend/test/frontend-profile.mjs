@@ -13,6 +13,7 @@ import { createPool } from '../src/db.js';
 import { migrate } from '../src/migrations.js';
 import { loadAuthConfig } from '../src/auth/config.js';
 import { createAuth } from '../src/auth/http.js';
+import { createRestaurantOrderRouter } from '../src/orders/restaurant.js';
 import { createApp } from '../src/app.js';
 import { createProfileRouter } from '../src/restaurants/profile.js';
 import { createMenuRouter } from '../src/restaurants/menu.js';
@@ -43,7 +44,7 @@ try {
   const frontPort = await freePort(), apiPort = await freePort(), origin = `http://127.0.0.1:${frontPort}`;
   const authConfig = loadAuthConfig({ TRUSTED_ORIGINS: origin, SESSION_COOKIE_SECURE: 'false' }, 'test');
   const auth = createAuth({ pool, config: authConfig });
-  api = createApp({ delivery:createDeliveryRouter({pool,auth,config:authConfig}), verification:createVerificationRouter({pool,auth,config:authConfig}), auth, profiles: createProfileRouter({ pool, auth, config: authConfig }), menus: createMenuRouter({ pool, auth, config: authConfig }), catalog: createPublicCatalogRouter({ pool, config: authConfig }), adminRestaurants: createAdminRestaurantRouter({ pool, auth, config: authConfig }), checkReadiness: async () => true }).listen(apiPort, '127.0.0.1');
+  api = createApp({restaurantOrders:createRestaurantOrderRouter({pool,auth,config:authConfig}), delivery:createDeliveryRouter({pool,auth,config:authConfig}), verification:createVerificationRouter({pool,auth,config:authConfig}), auth, profiles: createProfileRouter({ pool, auth, config: authConfig }), menus: createMenuRouter({ pool, auth, config: authConfig }), catalog: createPublicCatalogRouter({ pool, config: authConfig }), adminRestaurants: createAdminRestaurantRouter({ pool, auth, config: authConfig }), checkReadiness: async () => true }).listen(apiPort, '127.0.0.1');
   await once(api, 'listening');
   vite = await createServer({ root: fileURLToPath(new URL('../../', import.meta.url)), logLevel: 'silent', server: { host: '127.0.0.1', port: frontPort, strictPort: true,
     proxy: { '^/auth(?:/|$)': { target: `http://127.0.0.1:${apiPort}`, changeOrigin: false }, '^/api(?:/|$)': { target: `http://127.0.0.1:${apiPort}`, changeOrigin: false } } } });
@@ -193,8 +194,9 @@ try {
   await visible(page.getByRole('heading', { name: 'No approved restaurant membership', exact: true }));
   assert.equal(report.profileReads, readsBefore);
   report.checks.push('unassigned staff have a clear empty state and make zero profile requests');
-  for (const path of ['/orders']) { await page.goto(origin + path); await visible(page.getByRole('heading', { name: 'Restaurant management unavailable', exact: true })); }
-  report.checks.push('orders remain unavailable for real sessions');
+  const unassignedOrderRequests=[];page.on('request',request=>{if(/\/api\/restaurants\/[^/]+\/orders/.test(new URL(request.url()).pathname))unassignedOrderRequests.push(request.url());});
+  await page.goto(origin+'/orders');await visible(page.getByRole('heading',{name:'Orders',exact:true}));await visible(page.getByRole('heading',{name:'No approved restaurant membership',exact:true}));assert.equal(unassignedOrderRequests.length,0);
+  report.checks.push('unassigned staff see no approved membership and issue zero backend order requests');
   assert.equal(report.externalRequests.length, 0); assert.equal(report.pageErrors.length, 0);
   report.success = true;
 } catch (error) {

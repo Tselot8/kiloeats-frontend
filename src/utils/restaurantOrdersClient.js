@@ -1,0 +1,29 @@
+import { restaurantUuid } from './restaurantProfileClient.js';
+import { publicOrderReference } from '../../shared/orderSubmission.js';
+import { ORDER_ACTIONS,validDeclineReason,declineReason } from '../../shared/orderLifecycle.js';
+import { validOrderSnapshot,immutableOrderSnapshot } from './orderSnapshot.js';
+export class RestaurantOrderError extends Error{constructor(code,{status=0,uncertain=false}={}){super('The restaurant order request could not be confirmed.');this.code=code;this.status=status;this.uncertain=uncertain;}}
+export function parseRestaurantOrder(data,restaurantId,reference){
+ const r=data?.order,allowed=['source','schemaVersion','id','reference','version','restaurantId','restaurantName','campusId','dropoff','delivery','items','subtotalMinor','deliveryFeeMinor','totalMinor','currency','status','paymentMethod','paymentCollected','createdAt','statusHistory'];
+ if(!validOrderSnapshot(r)||!restaurantUuid(r.id)||r.restaurantId!==restaurantId||reference&&r.reference!==reference||Object.keys(r).some(key=>!allowed.includes(key)))throw new RestaurantOrderError('MALFORMED_RESPONSE');return r;
+}
+export function createRestaurantOrdersClient({fetcher=(...args)=>fetch(...args),timeoutMs=10000}={}){
+ const writing=new Set(),root=id=>{if(!restaurantUuid(id))throw new RestaurantOrderError('INVALID_RESTAURANT');return `/api/restaurants/${id}/orders`;};
+ const path=(id,ref)=>{if(!publicOrderReference(ref))throw new RestaurantOrderError('INVALID_ORDER');return `${root(id)}/${ref}`;};
+ async function request(url,{body,signal,csrf}={}){const mutation=body!==undefined,controller=new AbortController(),abort=()=>controller.abort();signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();const timer=setTimeout(abort,timeoutMs);
+  try{const response=await fetcher(url,{method:mutation?'POST':'GET',credentials:'same-origin',cache:'no-store',redirect:'error',signal:controller.signal,headers:{Accept:'application/json',...(mutation?{'Content-Type':'application/json','X-CSRF-Token':csrf}:{})},...(mutation?{body:JSON.stringify(body)}:{})});
+   if(!response.ok){let code='HTTP_ERROR';try{const data=await response.json();if(/^[A-Z_]{1,60}$/.test(data?.error?.code))code=data.error.code;}catch{/* Never echo arbitrary service bodies. */}throw new RestaurantOrderError(code,{status:response.status,uncertain:mutation&&response.status>=500});}
+   if(response.status!==200||!/^application\/json(?:;|$)/i.test(response.headers.get('content-type')||''))throw new RestaurantOrderError('MALFORMED_RESPONSE',{uncertain:mutation});try{return await response.json();}catch{throw new RestaurantOrderError('MALFORMED_RESPONSE',{uncertain:mutation});}
+  }catch(error){if(error instanceof RestaurantOrderError)throw error;throw new RestaurantOrderError(controller.signal.aborted?'ABORTED':'NETWORK_ERROR',{uncertain:mutation});}finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);}
+ }
+ return Object.freeze({
+  async list(id,{before=null,signal}={}){if(before!==null&&!restaurantUuid(before))throw new RestaurantOrderError('INVALID_PAGE');const data=await request(root(id)+`?limit=10${before?`&before=${before}`:''}`,{signal});if(data?.source!=='backend'||data.restaurantId!==id||!Array.isArray(data.orders)||data.orders.length>10||data.nextCursor!==null&&!restaurantUuid(data.nextCursor))throw new RestaurantOrderError('MALFORMED_RESPONSE');const orders=data.orders.map(order=>parseRestaurantOrder({order},id));if(new Set(orders.map(row=>row.id)).size!==orders.length||data.nextCursor!==null&&(!orders.length||data.nextCursor!==orders.at(-1).id))throw new RestaurantOrderError('MALFORMED_RESPONSE');return{orders,nextCursor:data.nextCursor};},
+  async read(id,reference,{signal}={}){return parseRestaurantOrder(await request(path(id,reference),{signal}),id,reference);},
+  async transition(original,action,draft,{signal}={}){const target=ORDER_ACTIONS[action];if(!target||original?.status!==target.from||!Number.isInteger(original.version)||action==='decline'&&!validDeclineReason(draft.reason)||action==='deliver'&&draft.handoffConfirmed!==true)throw new RestaurantOrderError('INVALID_TRANSITION');const url=path(original.restaurantId,original.reference)+'/'+action;if(writing.has(original.id))throw new RestaurantOrderError('BUSY');writing.add(original.id);
+   try{const proof=await request('/auth/csrf',{signal});if(typeof proof?.csrfToken!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(proof.csrfToken))throw new RestaurantOrderError('MALFORMED_RESPONSE');const data=await request(url,{body:{version:original.version,...(action==='decline'?{reason:declineReason(draft.reason)}:action==='deliver'?{handoffConfirmed:true}:{})},csrf:proof.csrfToken,signal});try{const order=parseRestaurantOrder(data,original.restaurantId,original.reference);if(order.status!==target.to||order.version!==original.version+1||immutableOrderSnapshot(order)!==immutableOrderSnapshot(original)||action==='decline'&&order.statusHistory.at(-1).reason!==declineReason(draft.reason))throw new Error();return order;}catch{throw new RestaurantOrderError('MALFORMED_RESPONSE',{uncertain:true});}}
+   finally{writing.delete(original.id);}
+  },
+ });
+}
+export const RESTAURANT_ORDERS_CLIENT=createRestaurantOrdersClient();
+export const restaurantOrderFailure=error=>error?.uncertain?'The action outcome is uncertain. It was not repeated. Use a read-only status check before another decision.':error?.status===409?'This order changed or the transition is no longer allowed. Your draft is kept. Read the current order before another decision.':error?.status===401||error?.status===403?'Current session or restaurant permission was denied. No action was repeated.':error?.status===400?'Check the required reason or handoff confirmation. Your draft is kept.':'The order service is unavailable or returned malformed data. Previously loaded information and draft input are kept.';

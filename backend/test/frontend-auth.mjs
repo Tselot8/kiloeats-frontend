@@ -13,6 +13,7 @@ import { createPool } from '../src/db.js';
 import { migrate } from '../src/migrations.js';
 import { loadAuthConfig } from '../src/auth/config.js';
 import { createAuth } from '../src/auth/http.js';
+import { createRestaurantOrderRouter } from '../src/orders/restaurant.js';
 import { createApp } from '../src/app.js';
 import { createProfileRouter } from '../src/restaurants/profile.js';
 import { createMenuRouter } from '../src/restaurants/menu.js';
@@ -48,7 +49,7 @@ try {
   const authConfig = loadAuthConfig({ TRUSTED_ORIGINS: origin, SESSION_COOKIE_SECURE: 'false' }, 'test');
   const startApi = async () => {
     const auth = createAuth({ pool, config: authConfig });
-    api = createApp({ delivery:createDeliveryRouter({pool,auth,config:authConfig}), verification:createVerificationRouter({pool,auth,config:authConfig}), auth, profiles: createProfileRouter({ pool, auth, config: authConfig }), menus: createMenuRouter({ pool, auth, config: authConfig }), catalog: createPublicCatalogRouter({ pool, config: authConfig }), adminRestaurants: createAdminRestaurantRouter({ pool, auth, config: authConfig }), checkReadiness: async () => true, reportError: (message) => logs.push(message) }).listen(apiPort, '127.0.0.1');
+    api = createApp({restaurantOrders:createRestaurantOrderRouter({pool,auth,config:authConfig}), delivery:createDeliveryRouter({pool,auth,config:authConfig}), verification:createVerificationRouter({pool,auth,config:authConfig}), auth, profiles: createProfileRouter({ pool, auth, config: authConfig }), menus: createMenuRouter({ pool, auth, config: authConfig }), catalog: createPublicCatalogRouter({ pool, config: authConfig }), adminRestaurants: createAdminRestaurantRouter({ pool, auth, config: authConfig }), checkReadiness: async () => true, reportError: (message) => logs.push(message) }).listen(apiPort, '127.0.0.1');
     await once(api, 'listening');
   };
   await startApi();
@@ -198,7 +199,7 @@ try {
     for (const width of [360, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       for (const path of paths) {
-        await page.goto(origin + path); await visible(page.getByRole('heading', { name: path === '/profile' ? 'Profile' : path === '/' ? 'Your Menu' : path === '/edit-menu' ? 'Edit Your Menu' : heading, exact: true }));
+        await page.goto(origin + path); await visible(page.getByRole('heading', { name: path === '/profile' ? 'Profile' : path === '/' ? 'Your Menu' : path === '/edit-menu' ? 'Edit Your Menu' : path === '/orders' ? 'Orders' : heading, exact: true }));
         await overflow(`${email.startsWith('synthetic.staff') ? 'staff' : 'admin'}-${width}-${path}`);
       }
       if (width === 360 || width === 1440) await screenshot(`${email.startsWith('synthetic.staff') ? 'staff' : 'admin'}-${width}`);

@@ -1,0 +1,19 @@
+.merchant-orders-layout { display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr); gap: var(--space-5); align-items: start; }
+.merchant-orders-layout > *, .merchant-orders-list { min-width: 0; }
+.merchant-orders-list { display: grid; gap: var(--space-4); }
+.merchant-orders-list .order-card { padding: var(--space-4); gap: var(--space-3); }
+.merchant-orders-list .order-card p, .merchant-orders-list .order-card-heading { margin: 0; }
+.merchant-orders-list .order-card-footer { gap: var(--space-3); padding-top: var(--space-3); }
+.merchant-orders-list .merchant-order-items { margin-block: 0; }
+.merchant-orders-layout .checkout-amounts > div { display: flex; justify-content: space-between; gap: var(--space-3); padding-block: 8px; border-bottom: 1px solid var(--color-border); }
+.merchant-orders-layout .checkout-amounts dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.merchant-order-reference { overflow-wrap: anywhere; font-size: var(--text-sm); }
+.merchant-orders-list .order-card-heading { flex-wrap: wrap; }
+.merchant-order-items { padding-left: 20px; margin-bottom: var(--space-4); }
+.merchant-order-items li, .checkout-status-history li { overflow-wrap: anywhere; }
+.merchant-order-pagination { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-block: var(--space-5); }
+.checkout-status-history { padding-left: 22px; font-size: var(--text-sm); margin-block: var(--space-4); }
+.checkout-status-history li { padding-block: 6px; }
+.order-status-ready { color: var(--color-brand); background: var(--color-brand-soft); }
+.order-status-delivered { color: var(--color-success); background: var(--color-success-soft); }
+@media(max-width:900px) { .merchant-orders-layout { grid-template-columns: minmax(0,1fr); } }

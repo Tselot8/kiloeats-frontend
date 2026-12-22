@@ -20,7 +20,7 @@ with current permissions, independent versions and transactional append-only aud
 | Student `user.campusId` | One `student_profiles.campus_id` referencing the same four IDs as `src/utils/studentBrowsing.js`. |
 | Student `verification.status` | Independent `student_profiles.verification_status`: not-submitted / pending / verified / rejected. `users.email_verified_at` records a different fact. |
 | Student rejection reason / resubmission history | Milestone 21 stores linked attempts and append-only review decisions, with own-student visibility and admin-only review. Evidence remains unavailable; approval defaults disabled. |
-| Restaurant staff `restaurantId` | Server identity supplies this only for exactly one approved membership/restaurant. Profile and Menu provide explicit selection for multiple memberships. Every profile/menu request checks current DB membership, session and restaurant approval. Incoming orders remain unavailable. |
+| Restaurant staff `restaurantId` | Server identity supplies this only for exactly one approved membership/restaurant. Profile and Menu provide explicit selection for multiple memberships. Every profile/menu request checks current DB membership, session and restaurant approval. Orders now use explicit selection, current membership checks, scoped snapshots and versioned lifecycle transitions. |
 | Admin | Active locally provisioned role, checked again in every restaurant-access transaction. Pending-only restaurant decisions and explicit membership changes are versioned/audited. No public role selection, admin seed, bootstrap password or public role assignment. Student review uses separate versioned endpoints and a disabled-by-default approval policy. |
 | Campus service coverage | `restaurant_campuses` joins restaurants to agreed campuses. Public reads now require both approval and coverage and exclude archived foods; unavailable items remain labeled. |
 | Verified demo checkout | Still an isolated in-memory simulation. Real order eligibility needs server session, active student, enrollment verification and authoritative catalog/quote checks. No order/payment tables are added here. |
@@ -54,12 +54,13 @@ frontend fixtures and from the remote service.
    staff membership administration are implemented separately in Milestone 20. Set accepted evidence, enrollment checks,
    email-domain policy if any, retention/deletion, appeals and review expiry
    before implementing them. Email ownership alone is not enrollment.
-3. Owned incoming-order management and public catalog growth with
-   explicit response contracts and versioned writes; migrate away from demo and
-   legacy adapters deliberately, with no accidental live writes.
-4. Student ordering: authoritative catalog and quotes, agreed drop-offs/distance
-   bands (fees below 100 ETB), durable idempotency/receipts, scoped history and
-   atomic Pending-only cancellation. Preserve readiness versus delivery meaning.
+3. Owned incoming-order processing is implemented in Milestone 24, with explicit
+   lifecycle transitions, versioned writes and private fulfillment data. Normal
+   management no longer depends on the legacy merchant service.
+4. Authoritative catalog, quotes, submission idempotency and durable receipts are
+   implemented. Scoped student history and atomic Pending-only cancellation are
+   future work. Operational drop-offs, distance policy and retention still need
+   agreement; Ready continues to mean prepared, not delivered.
 
 These are sequencing proposals, not new endpoints or policy decisions. Operational
 delivery, privacy, account provisioning and verification rules still need agreement.
@@ -71,6 +72,16 @@ using migration 009 and the existing same-origin session/CSRF client arrangement
 See [submission contract](student-order-submission.md).
 Current active verified students may submit backend quotes; active students may
 read their owned receipt and reconcile an operation after verification changes.
-Guests and non-student roles are denied. Real student history, cancellation and
-merchant processing stay unavailable. Demo orders never accept backend IDs.
+Guests and non-student roles are denied. Real student history and cancellation stay unavailable; restaurant processing is connected in Milestone 24. Demo orders never accept backend IDs.
 No production approval policy or operational delivery configuration is enabled.
+
+## Milestone 24 readiness
+
+Real authorized staff can now use `/orders` with explicit restaurant selection,
+bounded pagination, private fulfillment snapshots and Pending -> Accepted -> Ready
+-> Delivered or Pending -> Declined. Decline needs a reason; delivery needs an
+explicit handoff confirmation and never records payment. All writes use current
+permissions, CSRF and version checks with atomic append-only status history.
+Student receipt reads reflect current status while preserving original snapshots.
+Real student history/cancellation and payment controls remain unavailable. Apply
+migration 010. See [restaurant order contract](restaurant-orders.md).

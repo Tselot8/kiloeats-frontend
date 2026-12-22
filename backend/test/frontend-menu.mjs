@@ -13,6 +13,7 @@ import { createPool } from '../src/db.js';
 import { migrate } from '../src/migrations.js';
 import { loadAuthConfig } from '../src/auth/config.js';
 import { createAuth } from '../src/auth/http.js';
+import { createRestaurantOrderRouter } from '../src/orders/restaurant.js';
 import { createApp } from '../src/app.js';
 import { createProfileRouter } from '../src/restaurants/profile.js';
 import { createMenuRouter } from '../src/restaurants/menu.js';
@@ -43,7 +44,7 @@ try {
   const frontPort = await freePort(), apiPort = await freePort(), origin = `http://127.0.0.1:${frontPort}`;
   const authConfig = loadAuthConfig({ TRUSTED_ORIGINS: origin, SESSION_COOKIE_SECURE: 'false' }, 'test');
   const auth = createAuth({ pool, config: authConfig });
-  api = createApp({ delivery:createDeliveryRouter({pool,auth,config:authConfig}), verification:createVerificationRouter({pool,auth,config:authConfig}), auth, profiles: createProfileRouter({ pool, auth, config: authConfig }), menus: createMenuRouter({ pool, auth, config: authConfig }), catalog: createPublicCatalogRouter({ pool, config: authConfig }), adminRestaurants: createAdminRestaurantRouter({ pool, auth, config: authConfig }), checkReadiness: async () => true }).listen(apiPort, '127.0.0.1');
+  api = createApp({restaurantOrders:createRestaurantOrderRouter({pool,auth,config:authConfig}), delivery:createDeliveryRouter({pool,auth,config:authConfig}), verification:createVerificationRouter({pool,auth,config:authConfig}), auth, profiles: createProfileRouter({ pool, auth, config: authConfig }), menus: createMenuRouter({ pool, auth, config: authConfig }), catalog: createPublicCatalogRouter({ pool, config: authConfig }), adminRestaurants: createAdminRestaurantRouter({ pool, auth, config: authConfig }), checkReadiness: async () => true }).listen(apiPort, '127.0.0.1');
   await once(api, 'listening');
   vite = await createServer({ root: fileURLToPath(new URL('../../', import.meta.url)), logLevel: 'silent', server: { host: '127.0.0.1', port: frontPort, strictPort: true,
     proxy: { '^/auth(?:/|$)': { target: `http://127.0.0.1:${apiPort}`, changeOrigin: false }, '^/api(?:/|$)': { target: `http://127.0.0.1:${apiPort}`, changeOrigin: false } } } });
@@ -166,8 +167,8 @@ try {
   await page.getByRole('button',{name:'Save changes',exact:true}).click();const deadline=Date.now()+5000;while(!release&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,10));assert.equal(typeof release,'function');
   await db.query("UPDATE users SET account_status='disabled' WHERE id=$1",[multi.userId]);await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await visible(page.getByRole('heading',{name:'Log in required',exact:true}));release();await page.unroute('**/api/restaurants/*/menu-items/*');
   await login('menu.b@example.test');await visible(page.getByRole('heading',{name:'Your menu is empty',exact:true}));assert.equal(await page.getByText('Synthetic old actor private draft',{exact:true}).count(),0);
-  await page.goto(origin+'/orders');await visible(page.getByRole('heading',{name:'Restaurant management unavailable',exact:true}));
-  report.checks.push('identity revocation during delayed save clears prior data and ignores late responses; other restaurant remains empty; orders stay unavailable');
+  await page.goto(origin+'/orders');await visible(page.getByRole('heading',{name:'Orders',exact:true}));await visible(page.getByRole('heading',{name:'No orders on this page',exact:true}));
+  report.checks.push('identity revocation during delayed save clears prior data and ignores late responses; other restaurant remains empty; the remaining assigned restaurant has an empty backend order list');
   await page.getByRole('button',{name:'Log out',exact:true}).click();await visible(page.getByRole('link',{name:'Student signup',exact:true}));await login('menu.none@example.test');await visible(page.getByRole('heading',{name:'No approved restaurant membership',exact:true}));
   const noMembershipReads=report.menuReads;await page.getByRole('button',{name:'Refresh restaurant access',exact:true}).click();await visible(page.getByRole('heading',{name:'No approved restaurant membership',exact:true}));assert.equal(report.menuReads,noMembershipReads);
   report.checks.push('unassigned staff make zero menu requests');
