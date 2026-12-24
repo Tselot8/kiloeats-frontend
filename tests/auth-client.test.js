@@ -132,7 +132,7 @@ test('permission never enables unfinished operational services for real identiti
     assert.equal(operationalServiceReady(area), false);
     assert.equal(operationalServiceReady(area, undefined, true), true);
   }
-  assert.equal(operationalServiceReady('student', 'student-orders'), false);
+  assert.equal(operationalServiceReady('student', 'student-orders'), true);
   assert.equal(operationalServiceReady('student'), true);
   assert.notEqual(identityScopeKey(student), identityScopeKey(guest));
   assert.notEqual(identityScopeKey(student), identityScopeKey({ ...student, user: { ...student.user, id: restaurantId } }));

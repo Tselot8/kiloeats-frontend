@@ -27,13 +27,14 @@ import CheckoutProvider from "./context/CheckoutProvider.jsx";
 import CheckoutRoute from "./components/CheckoutRoute.jsx";
 import BackendOrderProvider from "./context/BackendOrderProvider.jsx";
 import BackendReceiptPage from "./components/BackendReceiptPage.jsx";
-import StudentOrdersPage from "./components/StudentOrdersPage.jsx";
+import PersistentStudentOrdersRoute from "./components/PersistentStudentOrdersRoute.jsx";
+import StudentOrdersProvider from "./context/StudentOrdersProvider.jsx";
 import { CHECKOUT_SERVICE } from "./utils/checkout.js";
 import "./checkout.css";
 import "./studentOrders.css";
 
 export const AppWorkspace = ({ AdminWorkspace = AdminPage, checkoutService = CHECKOUT_SERVICE }) => (
-  <RestaurantMenuProvider><CheckoutProvider service={checkoutService}><BackendOrderProvider>
+  <RestaurantMenuProvider><CheckoutProvider service={checkoutService}><BackendOrderProvider><StudentOrdersProvider>
     <RouteFocus />
     <div className="app">
       <div className="reference-backdrop" aria-hidden="true" />
@@ -53,8 +54,8 @@ export const AppWorkspace = ({ AdminWorkspace = AdminPage, checkoutService = CHE
           <Route path="/checkout" element={<CheckoutRoute />} />
           <Route path="/checkout/receipt/:reference" element={<AccessGate area="student"><BackendReceiptPage /></AccessGate>} />
           <Route path="/checkout/recovery" element={<AccessGate area="student"><BackendReceiptPage /></AccessGate>} />
-          <Route path="/student/orders" element={<AccessGate area="student" operation="student-orders"><StudentOrdersPage /></AccessGate>} />
-          <Route path="/student/orders/:orderReference" element={<AccessGate area="student" operation="student-orders"><StudentOrdersPage /></AccessGate>} />
+          <Route path="/student/orders" element={<PersistentStudentOrdersRoute/>} />
+          <Route path="/student/orders/:orderReference" element={<PersistentStudentOrdersRoute/>} />
           <Route path="/restaurant/:restaurantId" element={<RestaurantDetailsWrapper />} />
           <Route path="/signup" element={<SignUpPage />} />
           <Route path="/login" element={<LoginPage />} />
@@ -81,7 +82,7 @@ export const AppWorkspace = ({ AdminWorkspace = AdminPage, checkoutService = CHE
       </footer>
     </div>
     <CartConfirmation />
-  </BackendOrderProvider></CheckoutProvider></RestaurantMenuProvider>
+  </StudentOrdersProvider></BackendOrderProvider></CheckoutProvider></RestaurantMenuProvider>
 );
 
 AppWorkspace.propTypes = {

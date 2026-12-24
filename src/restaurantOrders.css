@@ -17,3 +17,5 @@
 .order-status-ready { color: var(--color-brand); background: var(--color-brand-soft); }
 .order-status-delivered { color: var(--color-success); background: var(--color-success-soft); }
 @media(max-width:900px) { .merchant-orders-layout { grid-template-columns: minmax(0,1fr); } }
+
+.order-status-cancelled { color: var(--color-muted); background: var(--color-surface-muted); }

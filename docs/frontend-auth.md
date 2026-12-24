@@ -107,7 +107,7 @@ HTTPS/browser-cookie and reverse-proxy behavior have **not been verified** here.
 | `/account` | Students only; persistent own requests/history, rejection and resubmission; deliberate identity refresh | Synthetic verification states/submission |
 | `/checkout` | Guests log in; unverified students get guidance; verified students review configured backend destinations/quotes and submit once for a private receipt; other roles denied | Verified synthetic checkout only, separate IDs/service |
 | `/checkout/recovery`, `/checkout/receipt/:reference` | Active students reconcile/read owned backend results, including after verification revocation; other roles denied | Backend services are never called |
-| `/student/orders/*` | Students see service unavailable; other roles denied | Owned in-memory demo orders |
+| `/student/orders`, `/student/orders/*` | Active students: paginated owned history/receipts and Pending-only cancellation, including after verification loss | Separate owned in-memory demo orders |
 | `/profile` | Authorized staff use the new backend; multiple memberships require explicit selection | Intercepted legacy profile fixture |
 | `/`, `/edit-menu` | Authorized staff manage individual backend items; explicit selection, versions and creation recovery | Intercepted legacy whole-menu fixtures |
 | `/orders` | Approved assigned staff: paginated backend orders and versioned explicit status processing | Fully intercepted legacy merchant fixtures only |
@@ -169,7 +169,7 @@ using migration 009 and the existing same-origin session/CSRF client arrangement
 See [submission contract](../backend/docs/student-order-submission.md).
 Current active verified students may submit backend quotes; active students may
 read their owned receipt and reconcile an operation after verification changes.
-Guests and non-student roles are denied. Real student history and cancellation stay unavailable; restaurant processing is connected in Milestone 24. Demo orders never accept backend IDs.
+Guests and non-student roles are denied. Student history and Pending-only cancellation are connected in Milestone 25; restaurant processing is connected in Milestone 24. Demo orders never accept backend IDs.
 No production approval policy or operational delivery configuration is enabled.
 
 ## Milestone 24 readiness
@@ -180,5 +180,15 @@ bounded pagination, private fulfillment snapshots and Pending -> Accepted -> Rea
 explicit handoff confirmation and never records payment. All writes use current
 permissions, CSRF and version checks with atomic append-only status history.
 Student receipt reads reflect current status while preserving original snapshots.
-Real student history/cancellation and payment controls remain unavailable. Apply
+Student history/cancellation are connected in Milestone 25; payment controls remain unavailable. Apply
 migration 010. See [restaurant order contract](../backend/docs/restaurant-orders.md).
+
+## Milestone 25 readiness
+
+Active students now have paginated owned history and current detail/receipt reads,
+plus CSRF-protected, versioned Pending-only cancellation. Verification loss does
+not revoke access to existing orders/cancellation. Cancelled is distinct from
+Declined; Ready remains prepared and Delivered never records payment collection.
+Cancellation and merchant acceptance/decline share the order lock, so only one
+competing transition commits. Apply migration 011. See the [student history contract](../backend/docs/student-history.md).
+No operational policy changes, payment controls or deployment are introduced.

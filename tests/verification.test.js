@@ -64,5 +64,5 @@ test('admin uncertain outcome keeps review input across same-actor identity rech
   assert.equal(controller.getSnapshot().draft.reason,'Synthetic non-sensitive review reason');controller.cancel(admin);controller.resume(admin);await controller.review();assert.equal(writes,1);assert.equal(controller.getSnapshot().draft.reason,'Synthetic non-sensitive review reason');controller.useCurrent(admin);assert.equal(controller.getSnapshot().draft,null);
 });
 test('only explicit verification readiness is enabled; live orders and checkout stay unavailable',()=>{
-  assert.equal(operationalServiceReady('admin','student-verification'),true);assert.equal(operationalServiceReady('checkout'),false);assert.equal(operationalServiceReady('student','student-orders'),false);
+  assert.equal(operationalServiceReady('admin','student-verification'),true);assert.equal(operationalServiceReady('checkout'),false);assert.equal(operationalServiceReady('student','student-orders'),true);
 });

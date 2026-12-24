@@ -81,8 +81,7 @@ unexpired quotes and valid delivery input. No write retries occur. Confirmed
 failure preserves the draft and cart; invalid/used quotes require a new quote.
 Uncertain responses navigate to `/checkout/recovery` for read-only checks.
 `/checkout/receipt/:reference` survives reload/restart without demo services.
-Real student history and cancellation remain disconnected; staff processing is
-connected separately in Milestone 24.
+Student history and Pending-only cancellation are connected in Milestone 25; staff processing remains connected through Milestone 24.
 
 Recipient name, contact phone and instructions stay in memory before submission
 and are stored only in the private database order afterward. They are not placed
@@ -132,3 +131,13 @@ Pending is followed only by versioned staff transitions. Immutable item/financia
 delivery snapshots and `paymentCollected:false` are unchanged. See the
 [restaurant contract](restaurant-orders.md). Real history-list and cancellation
 integration remain unavailable.
+
+## Milestone 25 readiness
+
+Active students now have paginated owned history and current detail/receipt reads,
+plus CSRF-protected, versioned Pending-only cancellation. Verification loss does
+not revoke access to existing orders/cancellation. Cancelled is distinct from
+Declined; Ready remains prepared and Delivered never records payment collection.
+Cancellation and merchant acceptance/decline share the order lock, so only one
+competing transition commits. Apply migration 011. See the [student history contract](student-history.md).
+No operational policy changes, payment controls or deployment are introduced.

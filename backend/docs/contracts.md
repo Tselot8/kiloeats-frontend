@@ -72,7 +72,7 @@ using migration 009 and the existing same-origin session/CSRF client arrangement
 See [submission contract](student-order-submission.md).
 Current active verified students may submit backend quotes; active students may
 read their owned receipt and reconcile an operation after verification changes.
-Guests and non-student roles are denied. Real student history and cancellation stay unavailable; restaurant processing is connected in Milestone 24. Demo orders never accept backend IDs.
+Guests and non-student roles are denied. Student history and Pending-only cancellation are connected in Milestone 25; restaurant processing is connected in Milestone 24. Demo orders never accept backend IDs.
 No production approval policy or operational delivery configuration is enabled.
 
 ## Milestone 24 readiness
@@ -83,5 +83,15 @@ bounded pagination, private fulfillment snapshots and Pending -> Accepted -> Rea
 explicit handoff confirmation and never records payment. All writes use current
 permissions, CSRF and version checks with atomic append-only status history.
 Student receipt reads reflect current status while preserving original snapshots.
-Real student history/cancellation and payment controls remain unavailable. Apply
+Student history/cancellation are connected in Milestone 25; payment controls remain unavailable. Apply
 migration 010. See [restaurant order contract](restaurant-orders.md).
+
+## Milestone 25 readiness
+
+Active students now have paginated owned history and current detail/receipt reads,
+plus CSRF-protected, versioned Pending-only cancellation. Verification loss does
+not revoke access to existing orders/cancellation. Cancelled is distinct from
+Declined; Ready remains prepared and Delivered never records payment collection.
+Cancellation and merchant acceptance/decline share the order lock, so only one
+competing transition commits. Apply migration 011. See the [student history contract](student-history.md).
+No operational policy changes, payment controls or deployment are introduced.

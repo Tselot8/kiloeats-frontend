@@ -168,5 +168,5 @@ test('only live profiles gain service readiness; all other unfinished operations
   assert.equal(operationalServiceReady('merchant'), false);
   assert.equal(operationalServiceReady('admin'), false);
   assert.equal(operationalServiceReady('checkout'), false);
-  assert.equal(operationalServiceReady('student', 'student-orders'), false);
+  assert.equal(operationalServiceReady('student', 'student-orders'), true);
 });

@@ -1,0 +1,7 @@
+.persistent-order-pagination { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-block: var(--space-5); }
+.student-order-card p, .student-order-summary p, .order-reference { overflow-wrap: anywhere; }
+.student-order-reconciliation button, .student-order-reconciliation .button-link { margin: 8px 12px 8px 0; }
+.student-order-step-upcoming { color: var(--color-muted); }
+.student-orders-page .checkout-amounts > div { min-width: 0; }
+.student-orders-page .checkout-amounts dd { overflow-wrap: anywhere; }
+@media(max-width:639px) { .student-orders-page .student-order-actions > button { width: 100%; } }

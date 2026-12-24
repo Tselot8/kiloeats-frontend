@@ -45,7 +45,7 @@ test('configuration version changes and explicit expiry clear review; destinatio
   let version=1,fail=false,now=Date.now();const state=createDeliveryQuoteState({destinations:async()=>{if(fail)throw new Error('offline');return[{...destination(),configurationVersion:version}];},create:async()=>quote()},{now:()=>now});state.sync(cart(),identity(),true);await tick();state.select(dropoff);await state.create();state.review(true);version=2;await state.reloadDestinations();assert.equal(state.getSnapshot().quote,null);assert.equal(state.getSnapshot().destinationId,dropoff);
   await state.create();state.review(true);now+=700000;state.expire();assert.equal(state.getSnapshot().reviewed,false);fail=true;await state.reloadDestinations();assert.equal(state.getSnapshot().destinations.length,1);assert.equal(state.getSnapshot().destinationId,dropoff);assert.equal(state.getSnapshot().phase,'error');
 });
-test('late responses for another identity/cart are ignored; quote readiness does not enable submission/history',async()=>{
+test('late responses for another identity/cart are ignored; quote readiness does not enable unsupported submission; owned history is enabled',async()=>{
   let finish;const state=await init({destinations:async()=>[destination()],create:()=>new Promise(resolve=>{finish=resolve;})});const pending=state.create();state.sync(cart(),identity(id),true);await tick();finish(quote());await pending;assert.equal(state.getSnapshot().quote,null);assert.equal(state.getSnapshot().studentId,id);
-  assert.equal(operationalServiceReady('checkout','delivery-quote'),true);assert.equal(operationalServiceReady('checkout','submit'),false);assert.equal(operationalServiceReady('student','student-orders'),false);
+  assert.equal(operationalServiceReady('checkout','delivery-quote'),true);assert.equal(operationalServiceReady('checkout','submit'),false);assert.equal(operationalServiceReady('student','student-orders'),true);
 });

@@ -8,9 +8,9 @@ cart. Separate isolated harnesses retain demo browsing, cart and verified synthe
 signup/login/logout and identity are connected to the local session backend.
 Restaurant staff can view/edit approved assigned profiles and individual menu items through the new backend.
 Admins can review existing restaurant records and assign/revoke eligible staff memberships.
-Student verification requests, history and admin decisions are now persisted; enrollment approval is disabled by default. Verified students can review explicitly configured delivery quotations. Verified students can submit accepted backend quotes and retrieve durable private receipts. Restaurant staff can process owned backend orders through explicit, versioned transitions. Evidence upload, payment collection and real student history remain unavailable.
+Student verification requests, history and admin decisions are now persisted; enrollment approval is disabled by default. Verified students can review explicitly configured delivery quotations. Verified students can submit accepted backend quotes and retrieve durable private receipts. Restaurant staff can process owned backend orders through explicit, versioned transitions. Evidence upload and payment collection remain unavailable. Students can read persistent owned history and cancel Pending orders.
 
-## Local backend, authentication, profiles, menus, browsing and admin access (Milestones 14–24)
+## Local backend, authentication, profiles, menus, browsing and admin access (Milestones 14–25)
 
 The separate [backend setup guide](backend/README.md) documents the new local-only
 Express/pg API, PostgreSQL migrations, synthetic disabled-account seeds, Windows
@@ -140,8 +140,8 @@ routes so direct links and refreshes work.
 | `/checkout` | Verified students select configured destinations and review expiring backend quotations and submit once for a durable cash-on-delivery receipt. The isolated role harness keeps its separate synthetic checkout/receipt. |
 | `/checkout/recovery` | Owned read-only reconciliation of a saved uncertain backend operation; no automatic mutation retries. |
 | `/checkout/receipt/:reference` | Persistent owned backend receipt, item/destination snapshots, initial Pending status and unpaid cash-on-delivery total. |
-| `/student/orders` | Student-only in-memory demo order history; all student verification states may view their own existing orders. |
-| `/student/orders/:orderReference` | Owned demo receipt/progress and Pending-only cancellation; another student's order is unavailable. |
+| `/student/orders` | Paginated persistent owned history for active students, including after verification loss; separate in-memory demo in the isolated harness. |
+| `/student/orders/:orderReference` | Owned persistent receipt/progress, manual refresh and versioned Pending-only cancellation; separate demo route in the isolated harness. |
 | `/account` | Student account and verification status; student identity required. |
 | `/admin?section=restaurants` | Active admins review existing records and assign/revoke existing staff through versioned, audited backend operations. |
 | `/admin` or `/admin?section=students` | Current admins read/review persistent student requests; approval disabled by default; isolated synthetic harness retained. |
@@ -480,7 +480,7 @@ isolated test providers retain their fully intercepted demo behavior.
 | `/account` | Login required | Allowed | Denied | Denied |
 | `/checkout` | Login required, cart preserved | Unverified: guidance; verified: configured backend quote review and durable submission/receipt | Denied | Denied |
 | `/checkout/recovery`, `/checkout/receipt/:reference` | Login required | Owned backend results; verification not required for existing receipts | Denied | Denied |
-| `/student/orders`, `/student/orders/:orderReference` | Login required | Service unavailable | Denied | Denied |
+| `/student/orders`, `/student/orders/:orderReference` | Login required | Owned persistent history/receipts and Pending-only cancellation, any verification state | Denied | Denied |
 | `/profile` | Login required | Denied | New backend profile; approved membership/restaurant required | Denied |
 | `/`, `/edit-menu` | Login required | Denied | Backend menu; explicit restaurant selection and current ownership | Denied |
 | `/orders` | Login required | Denied | Owned backend list/details, versioned lifecycle and append-only history; no legacy requests | Denied |
@@ -769,7 +769,7 @@ Personal input stays in memory until submitted and is then saved only in the
 private order. Owner-scoped sessionStorage holds only opaque recovery IDs, never
 recipient/contact/instructions. Uncertain writes require read-only recovery, not
 automatic retries. Confirmed success clears only the submitted cart version; newer
-cart changes are preserved. Real history and cancellation remain unavailable; restaurant processing is connected in Milestone 24. Separate synthetic checkout/history remain isolated. See the
+cart changes are preserved. Student history and Pending-only cancellation are connected in Milestone 25; restaurant processing is connected in Milestone 24. Separate synthetic checkout/history remain isolated. See the
 [contract](backend/docs/student-order-submission.md) for recovery limitations,
 retention decisions and commands. No operational destinations/fees or production
 verification policy are enabled.
@@ -783,7 +783,24 @@ becomes Delivered only after explicit handoff confirmation. Delivered never
 records cash collection. Versions and append-only history protect concurrent
 decisions, while immutable item/price/destination snapshots preserve receipts.
 Failed reads retain data; failed actions retain input; uncertain outcomes use only
-deliberate read-only reconciliation. Real student history and cancellation remain
-unavailable. Apply migration 010; see the [contract](backend/docs/restaurant-orders.md)
+deliberate read-only reconciliation. Student history and Pending-only cancellation
+are connected in Milestone 25. Apply migration 010; see the [contract](backend/docs/restaurant-orders.md)
 and its disposable PostgreSQL/browser commands. No operational policy changes
 or new dependencies are introduced.
+
+## Persistent student history (Milestone 25)
+
+Students can open `/student/orders`, page through their own persistent receipts,
+and manually refresh progress. Checkout confirmation links directly to the order
+and history. Ready means prepared; Delivered does not record cash collection.
+Declined and Cancelled are separate terminal outcomes. Active students who lose
+verification may still read existing orders and cancel Pending orders.
+
+Cancellation uses current CSRF, ownership, version checks and atomic history,
+coordinated with merchant acceptance/decline so only one decision wins. Failures
+retain data and uncertain results use deliberate read-only reconciliation, never
+automatic mutation retries. Recovery is in memory; contact/delivery information
+is never stored in browser storage or URLs. No demo fallback or Render requests
+are used normally. Apply migration 011 and see the [contract](backend/docs/student-history.md)
+for exact endpoints, setup, recovery limitations and synthetic test commands.
+No notifications, maps, ETAs, payments, refunds, uploads or deployment are added.

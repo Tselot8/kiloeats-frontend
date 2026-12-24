@@ -1,0 +1,26 @@
+import { restaurantUuid } from './restaurantProfileClient.js';
+import { parseOwnedReceipt } from './orderSubmissionClient.js';
+import { publicOrderReference } from '../../shared/orderSubmission.js';
+import { immutableOrderSnapshot } from './orderSnapshot.js';
+export class StudentOrderError extends Error{constructor(code,{status=0,uncertain=false}={}){super('Student order request could not be confirmed.');this.code=code;this.status=status;this.uncertain=uncertain;}}
+export const studentOrderPath=reference=>publicOrderReference(reference)?`/student/orders/${reference}`:'/student/orders';
+export function createStudentOrdersClient({fetcher=(...args)=>fetch(...args),timeoutMs=10000}={}){
+ const writing=new Set(),root='/api/student/orders';
+ const path=ref=>{if(!publicOrderReference(ref))throw new StudentOrderError('ORDER_NOT_FOUND',{status:404});return root+'/'+ref;};
+ async function request(url,{body,signal,csrf}={}){const mutation=body!==undefined,c=new AbortController(),abort=()=>c.abort();signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();const timer=setTimeout(abort,timeoutMs);
+  try{const r=await fetcher(url,{method:mutation?'POST':'GET',credentials:'same-origin',cache:'no-store',redirect:'error',signal:c.signal,headers:{Accept:'application/json',...(mutation?{'Content-Type':'application/json','X-CSRF-Token':csrf}:{})},...(mutation?{body:JSON.stringify(body)}:{})});
+   if(!r.ok){let code='HTTP_ERROR';try{const data=await r.json();if(/^[A-Z_]{1,60}$/.test(data?.error?.code))code=data.error.code;}catch{/* Do not reflect arbitrary service text. */}throw new StudentOrderError(code,{status:r.status,uncertain:mutation&&r.status>=500});}
+   if(r.status!==200||!/^application\/json(?:;|$)/i.test(r.headers.get('content-type')||''))throw new StudentOrderError('MALFORMED_RESPONSE',{uncertain:mutation});try{return await r.json();}catch{throw new StudentOrderError('MALFORMED_RESPONSE',{uncertain:mutation});}
+  }catch(error){if(error instanceof StudentOrderError)throw error;throw new StudentOrderError(c.signal.aborted?'ABORTED':'NETWORK_ERROR',{uncertain:mutation});}finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);}
+ }
+ const parse=(data,owner,expected={})=>{try{return parseOwnedReceipt(data,owner,expected);}catch{throw new StudentOrderError('MALFORMED_RESPONSE');}};
+ return Object.freeze({
+  async list(owner,{before=null,signal}={}){if(!restaurantUuid(owner)||before!==null&&!publicOrderReference(before))throw new StudentOrderError('INVALID_PAGE');const data=await request(root+`?limit=10${before?'&before='+before:''}`,{signal});if(data?.source!=='backend'||data.studentId!==owner||!Array.isArray(data.orders)||data.orders.length>10||data.nextCursor!==null&&!publicOrderReference(data.nextCursor))throw new StudentOrderError('MALFORMED_RESPONSE');const orders=data.orders.map(receipt=>parse({receipt},owner));if(new Set(orders.map(o=>o.reference)).size!==orders.length||data.nextCursor!==null&&(!orders.length||data.nextCursor!==orders.at(-1).reference||data.nextCursor===before))throw new StudentOrderError('MALFORMED_RESPONSE');return{orders,nextCursor:data.nextCursor};},
+  async read(reference,owner,{signal}={}){if(!restaurantUuid(owner))throw new StudentOrderError('INVALID_OWNER');return parse(await request(path(reference),{signal}),owner,{reference});},
+  async cancel(original,owner,{signal}={}){if(original?.studentId!==owner||!restaurantUuid(owner)||original.status!=='Pending'||original.version!==1)throw new StudentOrderError('INVALID_CANCELLATION');const url=path(original.reference)+'/cancel',key=owner+':'+original.reference;if(writing.has(key))throw new StudentOrderError('BUSY');writing.add(key);
+   try{const proof=await request('/auth/csrf',{signal});if(typeof proof?.csrfToken!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(proof.csrfToken))throw new StudentOrderError('MALFORMED_RESPONSE');const result=await request(url,{body:{version:original.version},csrf:proof.csrfToken,signal});try{const receipt=parse(result,owner,{reference:original.reference});if(receipt.status!=='Cancelled'||receipt.version!==original.version+1||immutableOrderSnapshot(receipt)!==immutableOrderSnapshot(original))throw new Error();return receipt;}catch{throw new StudentOrderError('MALFORMED_RESPONSE',{uncertain:true});}}finally{writing.delete(key);}
+  },
+ });
+}
+export const STUDENT_ORDERS_CLIENT=createStudentOrdersClient();
+export const studentOrderFailure=error=>error?.uncertain?'The cancellation outcome is uncertain. It was not repeated. Use a read-only status check before another decision.':error?.status===409?'The order changed or is no longer Pending. Read its current status; the cancellation was not repeated.':error?.status===401||error?.status===403?'Your current student session was denied. Check your identity before continuing.':error?.status===400?'The request was rejected. Your order is kept; refresh its current status before a deliberate retry.':error?.status===404?'This order is unavailable for the current student. Check the reference or return to your history.':'The order service is unavailable or returned malformed data. Previously loaded data is kept. No mutation was automatically retried.';

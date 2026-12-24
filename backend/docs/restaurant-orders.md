@@ -69,7 +69,7 @@ fee changes do not rewrite receipt values. Existing migrations are not edited.
 Student receipt and submission-reconciliation reads now return **current** status,
 version and history, retaining original receipt snapshots. Reads lock the order
 until its history/snapshots have been read, preventing a mixed-version receipt.
-Students still have no real history-list or cancellation integration.
+Milestone 25 adds owned student history and Pending-only cancellation; merchant actions remain unchanged.
 
 ## Merchant UI and uncertain outcomes
 
@@ -115,3 +115,13 @@ privacy/retention, production HTTPS/cookies and deployment remain separate work.
 This milestone adds no courier, notifications, maps, ETAs, student history,
 cancellation, refunds or payment collection. Delivered is a staff attestation,
 not independent proof of physical handoff or payment.
+
+## Milestone 25 readiness
+
+Active students now have paginated owned history and current detail/receipt reads,
+plus CSRF-protected, versioned Pending-only cancellation. Verification loss does
+not revoke access to existing orders/cancellation. Cancelled is distinct from
+Declined; Ready remains prepared and Delivered never records payment collection.
+Cancellation and merchant acceptance/decline share the order lock, so only one
+competing transition commits. Apply migration 011. See the [student history contract](student-history.md).
+No operational policy changes, payment controls or deployment are introduced.

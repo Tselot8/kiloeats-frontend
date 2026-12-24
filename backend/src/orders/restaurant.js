@@ -3,7 +3,8 @@ import { ApiError } from '../auth/errors.js';
 import { requireRestaurantStaff } from '../auth/access.js';
 import { trustedOrigins,csrfProtection } from '../auth/http.js';
 import { withRestaurantAccess } from '../restaurants/access.js';
-import { uuid } from '../auth/validation.js';
+import { parseOrderPage } from './pagination.js';
+export { parseOrderPage } from './pagination.js';
 import { publicOrderReference } from '../../../shared/orderSubmission.js';
 import { ORDER_ACTIONS,validDeclineReason,declineReason } from '../../../shared/orderLifecycle.js';
 import { orderSnapshots } from './snapshots.js';
@@ -11,10 +12,6 @@ export function parseOrderTransition(action,body){
  const allowed=action==='decline'?['version','reason']:action==='deliver'?['version','handoffConfirmed']:['version'];
  if(!ORDER_ACTIONS[action]||!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(key=>!allowed.includes(key))||!Number.isInteger(body.version)||body.version<1||body.version>4||action==='decline'&&!validDeclineReason(body.reason)||action==='deliver'&&body.handoffConfirmed!==true)throw new ApiError(400,'INVALID_TRANSITION','Use the current version, a decline reason when declining, and explicit handoff confirmation when delivering.');
  return{version:body.version,reason:action==='decline'?declineReason(body.reason):''};
-}
-export function parseOrderPage(query){
- if(Object.keys(query).some(key=>!['limit','before'].includes(key))||query.limit!==undefined&&(typeof query.limit!=='string'||!/^([1-9]|1[0-9]|20)$/.test(query.limit))||query.before!==undefined&&!uuid(query.before))throw new ApiError(400,'INVALID_PAGE','Use a limit from 1 to 20 and a valid before cursor.');
- return{limit:query.limit===undefined?10:Number(query.limit),before:query.before?.toLowerCase()||null};
 }
 const missing=()=>new ApiError(404,'ORDER_NOT_FOUND','Order unavailable for this restaurant.');
 export function createRestaurantOrderRouter({pool,auth,config}){

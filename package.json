@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node --test tests/menu-api.test.js tests/restaurant-menu.test.js tests/orders-api.test.js tests/profile-api.test.js tests/restaurant-profile.test.js tests/auth.test.js tests/auth-client.test.js tests/reliability.test.js tests/student-browsing.test.js tests/public-browsing.test.js tests/cart.test.js tests/identity.test.js tests/admin-review.test.js tests/admin-restaurants.test.js tests/checkout.test.js tests/student-orders.test.js tests/verification.test.js tests/delivery-quotes.test.js tests/order-submission.test.js tests/restaurant-orders.test.js",
+    "test": "node --test tests/menu-api.test.js tests/restaurant-menu.test.js tests/orders-api.test.js tests/profile-api.test.js tests/restaurant-profile.test.js tests/auth.test.js tests/auth-client.test.js tests/reliability.test.js tests/student-browsing.test.js tests/public-browsing.test.js tests/cart.test.js tests/identity.test.js tests/admin-review.test.js tests/admin-restaurants.test.js tests/checkout.test.js tests/student-orders.test.js tests/verification.test.js tests/delivery-quotes.test.js tests/order-submission.test.js tests/restaurant-orders.test.js tests/student-history.test.js",
     "test:menu": "node --test tests/menu-api.test.js tests/restaurant-menu.test.js",
     "test:orders": "node --test tests/orders-api.test.js",
     "test:profile": "node --test tests/profile-api.test.js tests/restaurant-profile.test.js",
@@ -20,7 +20,8 @@
     "test:admin": "node --test tests/admin-review.test.js tests/admin-restaurants.test.js",
     "test:checkout": "node --test tests/checkout.test.js",
     "test:student-orders": "node --test tests/student-orders.test.js",
-    "test:restaurant-orders": "node --test tests/restaurant-orders.test.js"
+    "test:restaurant-orders": "node --test tests/restaurant-orders.test.js",
+    "test:student-history": "node --test tests/student-history.test.js"
   },
   "dependencies": {
     "json-server": "^1.0.0-beta.3",
